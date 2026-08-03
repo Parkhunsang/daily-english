@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { DAILY_DATA } from "./data";
 import { DayList } from "./components/DayList";
 import { DayPractice } from "./components/DayPractice";
@@ -35,6 +35,7 @@ function App() {
   const [preferredAi, setPreferredAi] = useState("chatgpt");
   const [geminiApiKey, setGeminiApiKey] = useState("");
   const [practiceStartTime, setPracticeStartTime] = useState(null);
+  const lastSyncTimeRef = useRef(0);
 
   // Load progress, custom dialogues, medals, sensitivity, and streak from LocalStorage on mount
   useEffect(() => {
@@ -45,7 +46,16 @@ function App() {
       }
       const storedCustomData = localStorage.getItem("daily_english_custom_dialogues");
       if (storedCustomData) {
-        setDayDataList(JSON.parse(storedCustomData));
+        const parsedCustom = JSON.parse(storedCustomData);
+        const customDays = new Set(parsedCustom.map((d) => d.day));
+        const missingFromDefault = DAILY_DATA.filter((d) => !customDays.has(d.day));
+        if (missingFromDefault.length > 0) {
+          const merged = [...parsedCustom, ...missingFromDefault].sort((a, b) => a.day - b.day);
+          setDayDataList(merged);
+          localStorage.setItem("daily_english_custom_dialogues", JSON.stringify(merged));
+        } else {
+          setDayDataList(parsedCustom);
+        }
       }
       const storedMedals = localStorage.getItem("daily_english_medals");
       if (storedMedals) {
@@ -59,18 +69,25 @@ function App() {
       if (storedStreak) {
         setStreak(parseInt(storedStreak, 10));
       }
-      const storedUrl = localStorage.getItem("daily_english_supabase_url");
+      const envUrl = import.meta.env.VITE_SUPABASE_URL || "";
+      const envKey = import.meta.env.VITE_SUPABASE_ANON_KEY || "";
+      const envGeminiKey = import.meta.env.VITE_GEMINI_API_KEY || "";
+
+      const storedUrl = localStorage.getItem("daily_english_supabase_url") || envUrl;
       if (storedUrl) {
         setSupabaseUrl(storedUrl);
       }
-      const storedKey = localStorage.getItem("daily_english_supabase_key");
+      const storedKey = localStorage.getItem("daily_english_supabase_key") || envKey;
       if (storedKey) {
         setSupabaseKey(storedKey);
       }
       const storedSync = localStorage.getItem("daily_english_supabase_sync_enabled");
-      if (storedSync) {
+      if (storedSync !== null) {
         setSyncEnabled(storedSync === "true");
+      } else if (storedUrl && storedKey) {
+        setSyncEnabled(true); // Default to automatic sync enabled
       }
+
       const storedPreferredAi = localStorage.getItem("daily_english_preferred_ai");
       if (storedPreferredAi) {
         setPreferredAi(storedPreferredAi);
@@ -78,6 +95,8 @@ function App() {
       const storedGeminiKey = localStorage.getItem("daily_english_gemini_key");
       if (storedGeminiKey) {
         setGeminiApiKey(decodeKey(storedGeminiKey));
+      } else if (envGeminiKey) {
+        setGeminiApiKey(envGeminiKey);
       }
     } catch (e) {
       console.error("Failed to load data from localStorage", e);
@@ -97,6 +116,25 @@ function App() {
   const handleSyncEnabledChange = (val) => {
     setSyncEnabled(val);
     localStorage.setItem("daily_english_supabase_sync_enabled", String(val));
+  };
+
+  const handleTestSchedulerSync = async () => {
+    if (!syncEnabled) {
+      alert("⚠️ 먼저 'Supabase 클라우드 연동' 스위치를 활성화(체크)해 주세요.");
+      return;
+    }
+    if (!supabaseUrl || !supabaseKey) {
+      alert("⚠️ Supabase URL과 Publishable Key를 먼저 입력해 주세요.");
+      return;
+    }
+    const testDay = activeDay || 14;
+    const testTitle = dayDataList.find(d => String(d.day) === String(testDay))?.title || "스케줄러 연동 테스트";
+    const res = await syncEventToScheduler(testDay, testTitle, supabaseUrl, supabaseKey, new Date(Date.now() - 10 * 60 * 1000), new Date());
+    if (res.success) {
+      alert(`✅ Supabase 연동 테스트 성공!\n\nDaily-schedule DB(scheduler_events)에 Day ${testDay} (${testTitle}) 이벤트가 정상 추가되었습니다.`);
+    } else {
+      alert(`❌ Supabase 연동 테스트 실패!\n\n오류 원인: ${res.error}`);
+    }
   };
 
   const handlePreferredAiChange = (val) => {
@@ -165,6 +203,14 @@ function App() {
 
   // Streak counter tracking system
   const handleDayCompleted = (dayNum, dayTitle) => {
+    const now = Date.now();
+    // Guard against duplicate triggers within 5 seconds
+    if (now - lastSyncTimeRef.current < 5000) {
+      console.log("Ignored duplicate handleDayCompleted trigger within 5 seconds.");
+      return;
+    }
+    lastSyncTimeRef.current = now;
+
     const todayStr = new Date().toLocaleDateString("en-CA");
     const lastCompleteDate = localStorage.getItem("daily_english_last_complete_date");
     
@@ -172,16 +218,20 @@ function App() {
 
     // Trigger Scheduler Sync if enabled
     if (syncEnabled) {
-      const title = dayTitle || dayDataList.find(d => d.day === dayNum)?.title || "영어 회화";
+      const title = dayTitle || dayDataList.find(d => String(d.day) === String(dayNum))?.title || "영어 회화";
       const start = practiceStartTime || new Date(Date.now() - 20 * 60 * 1000); // 20m fallback
       const end = new Date();
       syncEventToScheduler(dayNum, title, supabaseUrl, supabaseKey, start, end).then(res => {
         if (res.success) {
           console.log("스케줄러 연동 성공!");
+          alert(`📅 Daily-schedule에 오늘의 학습(Day ${dayNum} - ${title})이 성공적으로 등록되었습니다!`);
         } else {
           console.warn("스케줄러 연동 실패:", res.error);
+          alert(`⚠️ Daily-schedule 연동 실패:\n${res.error}\n\n설정(⚙️) 메뉴에서 Supabase URL과 Key를 확인해 주세요.`);
         }
       });
+    } else {
+      console.log("Supabase 연동이 비활성화 상태입니다. (설정에서 활성화 필요)");
     }
 
     if (lastCompleteDate === todayStr) {
@@ -221,18 +271,35 @@ function App() {
           throw new Error("필수 학습 속성(day, title, dialogue)이 누락되었습니다.");
         }
 
-        localStorage.setItem("daily_english_custom_dialogues", JSON.stringify(parsed));
-        setDayDataList(parsed);
+        const isAppend = window.confirm(
+          `불러온 대본(${parsed.length}일치)을 기존 대본 뒤에 '누적 추가'하시겠습니까?\n\n` +
+          `• [확인] : 기존 대본 유지 + 이어서 누적 추가 (Day 11, 12...)\n` +
+          `• [취소] : 기존 대본 전체 삭제 후 새로 교체`
+        );
+
+        let newList;
+        if (isAppend) {
+          const maxDay = dayDataList.reduce((max, d) => Math.max(max, d.day || 0), 0);
+          const reindexed = parsed.map((item, idx) => ({
+            ...item,
+            day: maxDay + idx + 1,
+          }));
+          newList = [...dayDataList, ...reindexed];
+        } else {
+          newList = parsed;
+          localStorage.removeItem("daily_english_progress");
+          localStorage.removeItem("daily_english_medals");
+          localStorage.removeItem("daily_english_streak");
+          localStorage.removeItem("daily_english_last_complete_date");
+          setProgress({});
+          setMedals({});
+          setStreak(0);
+        }
+
+        localStorage.setItem("daily_english_custom_dialogues", JSON.stringify(newList));
+        setDayDataList(newList);
         
-        localStorage.removeItem("daily_english_progress");
-        localStorage.removeItem("daily_english_medals");
-        localStorage.removeItem("daily_english_streak");
-        localStorage.removeItem("daily_english_last_complete_date");
-        setProgress({});
-        setMedals({});
-        setStreak(0);
-        
-        alert(`총 ${parsed.length}일치의 대본 데이터가 성공적으로 탑재되었습니다!`);
+        alert(`총 ${newList.length}일치의 대본 데이터가 설정되었습니다! (${isAppend ? "누적 추가 완료" : "새로 교체 완료"})`);
         setShowSettings(false);
       } catch (err) {
         alert(`불러오기 실패: ${err.message}`);
@@ -685,6 +752,26 @@ function App() {
               <div style={{ fontSize: "10px", color: "var(--text-muted)", marginTop: "4px", lineHeight: "1.4", textAlign: "left", fontWeight: "600" }}>
                 * Supabase 프로젝트 API 설정에서 확인한 URL 및 Publishable Key를 입력해 주세요.
               </div>
+              <button
+                onClick={handleTestSchedulerSync}
+                style={{
+                  marginTop: "6px",
+                  padding: "8px 12px",
+                  borderRadius: "10px",
+                  border: "none",
+                  background: "var(--accent-color)",
+                  color: "#FFFFFF",
+                  fontSize: "12px",
+                  fontWeight: "750",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "6px"
+                }}
+              >
+                ⚡ Daily-schedule 연동 즉시 테스트
+              </button>
             </div>
           )}
         </div>
@@ -701,7 +788,7 @@ function App() {
             <div className="icon-box">📥</div>
             <div className="text-box">
               <span className="title" style={{ color: "var(--accent-color)" }}>대본 파일 불러오기 (Import)</span>
-              <span className="desc">소장 중인 JSON 파일을 불러와 즉시 교체합니다.</span>
+              <span className="desc">소장 중인 JSON 파일을 불러와 누적 추가하거나 교체합니다.</span>
             </div>
           </label>
 
