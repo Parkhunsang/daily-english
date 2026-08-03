@@ -101,6 +101,28 @@ const clearGlobalTtsCache = () => {
   for (const key in globalTtsAudioFetching) delete globalTtsAudioFetching[key];
 };
 
+const checkTtsSuspension = () => {
+  try {
+    const suspendedUntil = sessionStorage.getItem("daily_english_tts_suspended_until");
+    if (suspendedUntil) {
+      const parsed = parseInt(suspendedUntil, 10);
+      if (Date.now() < parsed) {
+        return parsed;
+      }
+    }
+  } catch (e) {}
+  return 0;
+};
+
+const setTtsSuspension = (durationMs = 60000) => {
+  try {
+    const expiresAt = Date.now() + durationMs;
+    sessionStorage.setItem("daily_english_tts_suspended_until", String(expiresAt));
+    return expiresAt;
+  } catch (e) {}
+  return Date.now() + durationMs;
+};
+
 export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, mode, onSwitchToSpeak, onSaveMedal, passingThreshold = 70, onDayCompleted, preferredAi, geminiApiKey }) {
   const dialogue = dayData.dialogue;
   const dayProgress = progress[dayData.day] || {};
@@ -146,8 +168,19 @@ export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, 
   // Clear TTS audio cache only when dayData (date) changes, to preserve cache across mode switches (preview <-> speak)
   useEffect(() => {
     clearGlobalTtsCache();
-    setIsRateLimited(false);
-    ttsSuspendedRef.current = false;
+    const suspendedUntil = checkTtsSuspension();
+    if (suspendedUntil > 0) {
+      setIsRateLimited(true);
+      ttsSuspendedRef.current = true;
+      const remaining = suspendedUntil - Date.now();
+      setTimeout(() => {
+        setIsRateLimited(false);
+        ttsSuspendedRef.current = false;
+      }, remaining);
+    } else {
+      setIsRateLimited(false);
+      ttsSuspendedRef.current = false;
+    }
     setTtsLoadStatus({ loaded: 0, total: dialogue.length, finished: false });
   }, [dayData]);
 
@@ -256,10 +289,13 @@ export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, 
         if (res.status === 429) {
           ttsSuspendedRef.current = true;
           setIsRateLimited(true);
-          // Auto-resume after 60 seconds of rest
+          const expiresAt = setTtsSuspension(60000);
+          // Auto-resume after remaining cooldown
           setTimeout(() => {
-            ttsSuspendedRef.current = false;
-            setIsRateLimited(false);
+            if (Date.now() >= expiresAt) {
+              ttsSuspendedRef.current = false;
+              setIsRateLimited(false);
+            }
           }, 60000);
           throw new Error("429");
         }
@@ -392,6 +428,19 @@ export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, 
     };
 
     // Initialize state & Reset rate limit status when dialogue or API key changes
+    const suspendedUntil = checkTtsSuspension();
+    if (suspendedUntil > 0) {
+      setTtsLoadStatus({ loaded: total, total, finished: true });
+      setIsRateLimited(true);
+      ttsSuspendedRef.current = true;
+      const remaining = suspendedUntil - Date.now();
+      setTimeout(() => {
+        setIsRateLimited(false);
+        ttsSuspendedRef.current = false;
+      }, remaining);
+      return;
+    }
+
     setTtsLoadStatus({ loaded: 0, total, finished: false });
     setIsRateLimited(false);
     ttsSuspendedRef.current = false;
@@ -442,22 +491,26 @@ export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, 
       }
     };
 
-    // If rate limited or suspended, directly play fallback to save API requests
-    if (isRateLimited || ttsSuspendedRef.current) {
-      console.log("TTS suspended due to rate limit, playing fallback directly.");
-      playFallback();
-      return;
-    }
-
-    // 1. Play from in-memory cache if available
+    // 1. Play from in-memory cache if available (Prioritized first, ignores rate limits as it's local)
     if (globalTtsAudioCache[cleanText]) {
       console.log(`Playing from memory cache for: "${cleanText}"`);
       const audio = new Audio(globalTtsAudioCache[cleanText]);
       ttsAudioRef.current = audio;
       audio.play().catch(err => {
+        if (err.name === "AbortError") {
+          console.log("Audio playback interrupted by a new play request (normal).");
+          return;
+        }
         console.warn("Cached audio play failed, falling back.", err);
         playFallback();
       });
+      return;
+    }
+
+    // If rate limited or suspended, directly play fallback to save API requests
+    if (isRateLimited || ttsSuspendedRef.current) {
+      console.log("TTS suspended due to rate limit, playing fallback directly.");
+      playFallback();
       return;
     }
 
@@ -469,6 +522,7 @@ export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, 
           const audio = new Audio(audioUrl);
           ttsAudioRef.current = audio;
           audio.play().catch(err => {
+            if (err.name === "AbortError") return;
             console.warn("Ongoing fetch play failed, falling back.", err);
             playFallback();
           });
@@ -488,6 +542,7 @@ export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, 
           const audio = new Audio(audioUrl);
           ttsAudioRef.current = audio;
           audio.play().catch(err => {
+            if (err.name === "AbortError") return;
             console.warn("On-demand play failed, falling back.", err);
             playFallback();
           });
