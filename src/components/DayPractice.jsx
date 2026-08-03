@@ -155,13 +155,17 @@ export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, 
 
   // Update active turn index and UI states if dayData changes or mode changes
   useEffect(() => {
-    completedTriggeredRef.current = false;
+    const initialIndex = mode === "test" ? 0 : getInitialTurnIndex();
+    // If entering a day that was already 100% completed on mount, mark completion trigger as already handled
+    // to prevent unwanted alert / sync on initial screen view.
+    completedTriggeredRef.current = initialIndex === dialogue.length;
+
     if (mode === "test") {
       setActiveTurnIndex(0);
       setHearts(3);
       setTestStatus("playing");
     } else {
-      setActiveTurnIndex(getInitialTurnIndex());
+      setActiveTurnIndex(initialIndex);
     }
     setResult(null);
     setRevealedHints({});
@@ -779,6 +783,7 @@ export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, 
       onMarkSentenceCorrect(dayData.day, item.id, false);
     });
     setActiveTurnIndex(0);
+    completedTriggeredRef.current = false;
     setResult(null);
     setRevealedHints({});
     setIsTyping(false);
