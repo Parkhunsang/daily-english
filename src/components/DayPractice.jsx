@@ -189,8 +189,6 @@ export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, 
   // Update active turn index and UI states if dayData changes or mode changes
   useEffect(() => {
     const initialIndex = mode === "test" ? 0 : getInitialTurnIndex();
-    // If entering a day that was already 100% completed on mount, mark completion trigger as already handled
-    // to prevent unwanted alert / sync on initial screen view.
     completedTriggeredRef.current = initialIndex === dialogue.length;
 
     if (mode === "test") {
@@ -203,12 +201,6 @@ export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, 
     setResult(null);
     setRevealedHints({});
     setIsTyping(false);
-    setTtsLoadStatus({ loaded: 0, total: dialogue.length, finished: false });
-
-    // Clear TTS audio cache when switching days or modes to free up browser memory
-    clearGlobalTtsCache();
-    setIsRateLimited(false);
-    ttsSuspendedRef.current = false;
   }, [dayData, mode]);
 
   // Trigger typing indicator on B's turn change
@@ -244,8 +236,6 @@ export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, 
         ttsAudioRef.current.pause();
         ttsAudioRef.current = null;
       }
-      // Clean up cached audio URLs
-      clearGlobalTtsCache();
     };
   }, []);
 
@@ -407,8 +397,8 @@ export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, 
             if (!isCancelled) {
               setTtsLoadStatus({ loaded: loadedCount, total, finished: loadedCount === total });
             }
-            // Space calls by 4.0s to safely respect the 15 RPM free tier limit
-            await new Promise(resolve => setTimeout(resolve, 4000));
+            // Space calls by 5.5s to safely respect the 15 RPM free tier & burst limits
+            await new Promise(resolve => setTimeout(resolve, 5500));
           } catch (e) {
             if (e.message.includes("429")) {
               console.warn("Rate limit hit, stopping prefetch loop.");
@@ -452,7 +442,7 @@ export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, 
     };
   }, [dialogue, geminiApiKey]);
 
-  const handleSpeakTTS = (text, e) => {
+  const handleSpeakTTS = async (text, e) => {
     if (e) e.stopPropagation();
 
     // Stop any currently playing TTS audio
@@ -491,20 +481,38 @@ export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, 
       }
     };
 
-    // 1. Play from in-memory cache if available (Prioritized first, ignores rate limits as it's local)
-    if (globalTtsAudioCache[cleanText]) {
-      console.log(`Playing from memory cache for: "${cleanText}"`);
-      const audio = new Audio(globalTtsAudioCache[cleanText]);
+    const playAudioUrl = (audioUrl) => {
+      const audio = new Audio(audioUrl);
       ttsAudioRef.current = audio;
       audio.play().catch(err => {
         if (err.name === "AbortError") {
           console.log("Audio playback interrupted by a new play request (normal).");
           return;
         }
-        console.warn("Cached audio play failed, falling back.", err);
+        console.warn("Audio play failed, falling back.", err);
         playFallback();
       });
+    };
+
+    // 1. Play from in-memory cache if available (Prioritized first, ignores rate limits as it's local)
+    if (globalTtsAudioCache[cleanText]) {
+      console.log(`Playing from memory cache for: "${cleanText}"`);
+      playAudioUrl(globalTtsAudioCache[cleanText]);
       return;
+    }
+
+    // 2. Check IndexedDB cache before making API calls or falling back
+    try {
+      const cachedBlob = await getCachedAudio(cleanText);
+      if (cachedBlob) {
+        const audioUrl = URL.createObjectURL(cachedBlob);
+        globalTtsAudioCache[cleanText] = audioUrl;
+        console.log(`Loaded and playing from IndexedDB Cache: "${cleanText}"`);
+        playAudioUrl(audioUrl);
+        return;
+      }
+    } catch (err) {
+      console.warn("IndexedDB read failed in handleSpeakTTS", err);
     }
 
     // If rate limited or suspended, directly play fallback to save API requests
@@ -514,43 +522,29 @@ export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, 
       return;
     }
 
-    // 2. Wait for ongoing background fetch if available
+    // 3. Wait for ongoing background fetch if available
     if (globalTtsAudioFetching[cleanText]) {
       console.log(`Waiting for ongoing fetch for: "${cleanText}"`);
-      globalTtsAudioFetching[cleanText]
-        .then(audioUrl => {
-          const audio = new Audio(audioUrl);
-          ttsAudioRef.current = audio;
-          audio.play().catch(err => {
-            if (err.name === "AbortError") return;
-            console.warn("Ongoing fetch play failed, falling back.", err);
-            playFallback();
-          });
-        })
-        .catch(err => {
-          console.warn("Ongoing fetch failed, falling back.", err);
-          playFallback();
-        });
+      try {
+        const audioUrl = await globalTtsAudioFetching[cleanText];
+        playAudioUrl(audioUrl);
+      } catch (err) {
+        console.warn("Ongoing fetch failed, falling back.", err);
+        playFallback();
+      }
       return;
     }
 
-    // 3. Fallback to on-demand fetch (or native SpeechSynthesis if key is missing)
+    // 4. Fallback to on-demand fetch (or native SpeechSynthesis if key is missing)
     if (geminiApiKey) {
       console.log(`On-demand fetch for: "${cleanText}"`);
-      prefetchTTSAsync(cleanText)
-        .then(audioUrl => {
-          const audio = new Audio(audioUrl);
-          ttsAudioRef.current = audio;
-          audio.play().catch(err => {
-            if (err.name === "AbortError") return;
-            console.warn("On-demand play failed, falling back.", err);
-            playFallback();
-          });
-        })
-        .catch(err => {
-          console.warn("On-demand fetch failed, falling back.", err);
-          playFallback();
-        });
+      try {
+        const audioUrl = await prefetchTTSAsync(cleanText);
+        playAudioUrl(audioUrl);
+      } catch (err) {
+        console.warn("On-demand fetch failed, falling back.", err);
+        playFallback();
+      }
     } else {
       playFallback();
     }
