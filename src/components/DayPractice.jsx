@@ -189,6 +189,7 @@ export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, 
   }, [dayData]);
 
   const completedTriggeredRef = useRef(false);
+  const hasCompletedViaPracticeRef = useRef(false);
 
   // Update active turn index and UI states if dayData changes or mode changes
   useEffect(() => {
@@ -222,9 +223,9 @@ export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, 
     }
   }, [activeTurnIndex]);
 
-  // Trigger day completion callback (streak) when completed in Practice mode
+  // Trigger day completion callback (streak) when completed in Practice mode via actual user progress
   useEffect(() => {
-    if (isCompleted && mode !== "test" && !completedTriggeredRef.current) {
+    if (isCompleted && mode !== "test" && !completedTriggeredRef.current && hasCompletedViaPracticeRef.current) {
       completedTriggeredRef.current = true;
       if (onDayCompleted) {
         onDayCompleted(dayData.day, dayData.title);
@@ -803,6 +804,9 @@ export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, 
           }
           setTestStatus("passed");
         } else {
+          if (activeTurnIndex === dialogue.length - 1) {
+            hasCompletedViaPracticeRef.current = true;
+          }
           setActiveTurnIndex(prev => prev + 1);
         }
         setResult(null);

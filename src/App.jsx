@@ -476,6 +476,7 @@ function App() {
             >
               {displayedDayData && (
                 <DayPractice
+                  key={displayedDayData.day}
                   dayData={displayedDayData}
                   progress={progress}
                   onMarkSentenceCorrect={handleMarkSentenceCorrect}
