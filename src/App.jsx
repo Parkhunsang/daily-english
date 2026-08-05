@@ -29,6 +29,7 @@ function App() {
   const [medals, setMedals] = useState({});
   const [sensitivity, setSensitivity] = useState(70);
   const [streak, setStreak] = useState(0);
+  const [firstTrainingCompleted, setFirstTrainingCompleted] = useState({});
   const [supabaseUrl, setSupabaseUrl] = useState("");
   const [supabaseKey, setSupabaseKey] = useState("");
   const [syncEnabled, setSyncEnabled] = useState(false);
@@ -43,6 +44,10 @@ function App() {
       const storedProgress = localStorage.getItem("daily_english_progress");
       if (storedProgress) {
         setProgress(JSON.parse(storedProgress));
+      }
+      const storedFirstTraining = localStorage.getItem("daily_english_first_training_completed");
+      if (storedFirstTraining) {
+        setFirstTrainingCompleted(JSON.parse(storedFirstTraining));
       }
       const storedCustomData = localStorage.getItem("daily_english_custom_dialogues");
       if (storedCustomData) {
@@ -253,6 +258,12 @@ function App() {
     setStreak(newStreak);
     localStorage.setItem("daily_english_streak", newStreak);
     localStorage.setItem("daily_english_last_complete_date", todayStr);
+
+    setFirstTrainingCompleted(prev => {
+      const updated = { ...prev, [dayNum]: true };
+      localStorage.setItem("daily_english_first_training_completed", JSON.stringify(updated));
+      return updated;
+    });
   };
 
   const handleImportJSON = (event) => {
@@ -288,10 +299,12 @@ function App() {
         } else {
           newList = parsed;
           localStorage.removeItem("daily_english_progress");
+          localStorage.removeItem("daily_english_first_training_completed");
           localStorage.removeItem("daily_english_medals");
           localStorage.removeItem("daily_english_streak");
           localStorage.removeItem("daily_english_last_complete_date");
           setProgress({});
+          setFirstTrainingCompleted({});
           setMedals({});
           setStreak(0);
         }
@@ -327,11 +340,13 @@ function App() {
     if (window.confirm("현재 설정된 대본을 모두 지우고, 기본 10일치 일상 대본으로 복원하시겠습니까?\n(진행률, 시험 메달 및 스트릭 기록도 함께 초기화됩니다.)")) {
       localStorage.removeItem("daily_english_custom_dialogues");
       localStorage.removeItem("daily_english_progress");
+      localStorage.removeItem("daily_english_first_training_completed");
       localStorage.removeItem("daily_english_medals");
       localStorage.removeItem("daily_english_streak");
       localStorage.removeItem("daily_english_last_complete_date");
       setDayDataList(DAILY_DATA);
       setProgress({});
+      setFirstTrainingCompleted({});
       setMedals({});
       setStreak(0);
       alert("기본 대본으로 복원이 완료되었습니다.");
@@ -472,6 +487,7 @@ function App() {
                   onDayCompleted={handleDayCompleted}
                   preferredAi={preferredAi}
                   geminiApiKey={geminiApiKey}
+                  isFirstCompleted={!!firstTrainingCompleted[displayedDayData.day]}
                 />
               )}
             </div>

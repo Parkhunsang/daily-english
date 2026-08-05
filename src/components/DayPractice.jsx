@@ -123,7 +123,7 @@ const setTtsSuspension = (durationMs = 60000) => {
   return Date.now() + durationMs;
 };
 
-export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, mode, onSwitchToSpeak, onSaveMedal, passingThreshold = 70, onDayCompleted, preferredAi, geminiApiKey }) {
+export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, mode, onSwitchToSpeak, onSaveMedal, passingThreshold = 70, onDayCompleted, preferredAi, geminiApiKey, isFirstCompleted }) {
   const dialogue = dayData.dialogue;
   const dayProgress = progress[dayData.day] || {};
 
@@ -133,6 +133,10 @@ export function DayPractice({ dayData, progress, onMarkSentenceCorrect, onBack, 
 
   // Find the first uncompleted sentence index
   const getInitialTurnIndex = () => {
+    // If training was already completed once before, re-entering starts at sentence 0 for smooth retraining
+    if (isFirstCompleted) {
+      return 0;
+    }
     for (let i = 0; i < dialogue.length; i++) {
       if (dayProgress[dialogue[i].id] !== true) {
         return i;
