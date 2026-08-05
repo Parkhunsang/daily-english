@@ -208,6 +208,12 @@ function App() {
 
   // Streak counter tracking system
   const handleDayCompleted = (dayNum, dayTitle) => {
+    // Strict Guard: Ignore completion triggers for days that do not match current activeDay
+    if (!activeDay || String(dayNum) !== String(activeDay)) {
+      console.log(`Ignored handleDayCompleted for day ${dayNum} because activeDay is currently ${activeDay}.`);
+      return;
+    }
+
     const now = Date.now();
     // Guard against duplicate triggers within 5 seconds
     if (now - lastSyncTimeRef.current < 5000) {
@@ -354,15 +360,9 @@ function App() {
     }
   };
 
-  const [displayedDayData, setDisplayedDayData] = useState(null);
-
-  // Sync displayed day data when activeDay changes
-  useEffect(() => {
-    if (activeDay) {
-      const data = dayDataList.find((d) => d.day === activeDay);
-      setDisplayedDayData(data);
-    }
-  }, [activeDay, dayDataList]);
+  const displayedDayData = activeDay
+    ? dayDataList.find((d) => d.day === activeDay)
+    : null;
 
   const selectedDayForSheetData = selectedDayForSheet
     ? dayDataList.find((d) => d.day === selectedDayForSheet)
