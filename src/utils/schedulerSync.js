@@ -3,7 +3,17 @@ import { createClient } from '@supabase/supabase-js';
 /**
  * Syncs the study progress event directly to Supabase cloud database with actual tracked time.
  */
-export async function syncEventToScheduler(dayNum, dayTitle, supabaseUrl, supabaseKey, startTime, endTime) {
+export async function syncEventToScheduler(
+  dayNum,
+  dayTitle,
+  supabaseUrl,
+  supabaseKey,
+  startTime,
+  endTime,
+  options = {},
+) {
+  const { skipDuplicateCheck = false } = options;
+
   if (!supabaseUrl || !supabaseKey) {
     console.warn("Supabase integration skipped: URL or Key is missing.");
     return { success: false, error: "Supabase URL 또는 Publishable Key가 비어 있습니다. 설정(⚙️)에서 입력해 주세요." };
@@ -35,8 +45,9 @@ export async function syncEventToScheduler(dayNum, dayTitle, supabaseUrl, supaba
   const durationMins = Math.max(1, Math.round(durationMs / (60 * 1000)));
 
   const paddedDay = String(dayNum).padStart(2, '0');
+  const dayTitlePrefix = `Day ${paddedDay} - `;
   const payload = {
-    title: `Day ${paddedDay} - ${dayTitle} 영어 회화 완료 🏆`,
+    title: `${dayTitlePrefix}${dayTitle} 영어 회화 완료 🏆`,
     date: dateStr,
     time: timeStr,
     end_time: endTimeStr, // matches 'end_time' column in PostgreSQL
@@ -47,6 +58,26 @@ export async function syncEventToScheduler(dayNum, dayTitle, supabaseUrl, supaba
   try {
     const cleanedUrl = supabaseUrl.replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '').trim();
     const supabase = createClient(cleanedUrl, supabaseKey);
+
+    // Guard against duplicate uploads for the same Day on the same date (e.g., across devices or reloads)
+    if (!skipDuplicateCheck) {
+      try {
+        const { data: existing, error: checkError } = await supabase
+          .from('scheduler_events')
+          .select('id, title')
+          .eq('date', dateStr)
+          .ilike('title', `${dayTitlePrefix}%`)
+          .limit(1);
+
+        if (!checkError && Array.isArray(existing) && existing.length > 0) {
+          console.log(`Supabase duplicate skipped: Day ${paddedDay} already registered on ${dateStr}.`);
+          return { success: true, alreadyExists: true, data: existing };
+        }
+      } catch (checkErr) {
+        console.warn("Duplicate pre-check skipped:", checkErr);
+      }
+    }
+
     const { data, error } = await supabase
       .from('scheduler_events')
       .insert([payload])
@@ -55,7 +86,7 @@ export async function syncEventToScheduler(dayNum, dayTitle, supabaseUrl, supaba
     if (error) throw error;
 
     console.log("Supabase insert successful:", data);
-    return { success: true, data };
+    return { success: true, alreadyExists: false, data };
   } catch (error) {
     console.error("Failed to insert event into Supabase database:", error);
     return { success: false, error: error.message };

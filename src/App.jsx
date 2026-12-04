@@ -2,7 +2,46 @@ import React, { useState, useEffect, useRef } from "react";
 import { DAILY_DATA } from "./data";
 import { DayList } from "./components/DayList";
 import { DayPractice } from "./components/DayPractice";
+import { MultiDayExpressionQuizView } from "./components/MultiDayExpressionQuizView";
 import { syncEventToScheduler } from "./utils/schedulerSync";
+
+const SCHEDULER_SYNCED_DAYS_KEY = "daily_english_scheduler_synced_days";
+
+const getLocalDateStr = (date = new Date()) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+const hasSyncedDayOnDate = (dateStr, dayNum) => {
+  try {
+    const raw = localStorage.getItem(SCHEDULER_SYNCED_DAYS_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    const list = parsed?.[dateStr];
+    return Array.isArray(list) && list.includes(String(dayNum));
+  } catch {
+    return false;
+  }
+};
+
+const markDaySyncedOnDate = (dateStr, dayNum) => {
+  try {
+    const raw = localStorage.getItem(SCHEDULER_SYNCED_DAYS_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    const existing = Array.isArray(parsed?.[dateStr]) ? parsed[dateStr] : [];
+    const dayStr = String(dayNum);
+    if (!existing.includes(dayStr)) {
+      // Keep only today's entry to avoid unbounded localStorage growth
+      const next = { [dateStr]: [...existing, dayStr] };
+      localStorage.setItem(SCHEDULER_SYNCED_DAYS_KEY, JSON.stringify(next));
+    }
+  } catch (e) {
+    console.warn("Failed to save synced day record", e);
+  }
+};
+
 // Helper functions to safely obfuscate API keys in localStorage
 const encodeKey = (str) => {
   if (!str) return "";
@@ -22,6 +61,7 @@ const decodeKey = (str) => {
 function App() {
   const [dayDataList, setDayDataList] = useState(DAILY_DATA);
   const [activeDay, setActiveDay] = useState(null);
+  const [showExpressionQuiz, setShowExpressionQuiz] = useState(false);
   const [progress, setProgress] = useState({});
   const [selectedDayForSheet, setSelectedDayForSheet] = useState(null);
   const [practiceMode, setPracticeMode] = useState("speak"); // "preview" or "speak"
@@ -37,6 +77,7 @@ function App() {
   const [geminiApiKey, setGeminiApiKey] = useState("");
   const [practiceStartTime, setPracticeStartTime] = useState(null);
   const lastSyncTimeRef = useRef(0);
+  const syncInFlightRef = useRef(new Set());
 
   // Load progress, custom dialogues, medals, sensitivity, and streak from LocalStorage on mount
   useEffect(() => {
@@ -134,7 +175,15 @@ function App() {
     }
     const testDay = activeDay || 14;
     const testTitle = dayDataList.find(d => String(d.day) === String(testDay))?.title || "스케줄러 연동 테스트";
-    const res = await syncEventToScheduler(testDay, testTitle, supabaseUrl, supabaseKey, new Date(Date.now() - 10 * 60 * 1000), new Date());
+    const res = await syncEventToScheduler(
+      testDay,
+      testTitle,
+      supabaseUrl,
+      supabaseKey,
+      new Date(Date.now() - 10 * 60 * 1000),
+      new Date(),
+      { skipDuplicateCheck: true },
+    );
     if (res.success) {
       alert(`✅ Supabase 연동 테스트 성공!\n\nDaily-schedule DB(scheduler_events)에 Day ${testDay} (${testTitle}) 이벤트가 정상 추가되었습니다.`);
     } else {
@@ -206,7 +255,7 @@ function App() {
     localStorage.setItem("daily_english_sensitivity", val);
   };
 
-  // Streak counter tracking system
+  // Streak counter & once-per-day-per-Day scheduler sync tracking
   const handleDayCompleted = (dayNum, dayTitle) => {
     // Strict Guard: Ignore completion triggers for days that do not match current activeDay
     if (!activeDay || String(dayNum) !== String(activeDay)) {
@@ -222,35 +271,59 @@ function App() {
     }
     lastSyncTimeRef.current = now;
 
-    const todayStr = new Date().toLocaleDateString("en-CA");
+    const end = new Date();
+    const todayStr = getLocalDateStr(end);
+    const syncKey = `${todayStr}:${dayNum}`;
     const lastCompleteDate = localStorage.getItem("daily_english_last_complete_date");
-    
-    let newStreak = streak;
 
-    // Trigger Scheduler Sync if enabled
+    // Always mark first training completed for this Day
+    setFirstTrainingCompleted((prev) => {
+      if (prev[dayNum]) return prev;
+      const updated = { ...prev, [dayNum]: true };
+      localStorage.setItem("daily_english_first_training_completed", JSON.stringify(updated));
+      return updated;
+    });
+
+    // Trigger Scheduler Sync at most ONCE per Day on the same calendar date
     if (syncEnabled) {
-      const title = dayTitle || dayDataList.find(d => String(d.day) === String(dayNum))?.title || "영어 회화";
-      const start = practiceStartTime || new Date(Date.now() - 20 * 60 * 1000); // 20m fallback
-      const end = new Date();
-      syncEventToScheduler(dayNum, title, supabaseUrl, supabaseKey, start, end).then(res => {
-        if (res.success) {
-          console.log("스케줄러 연동 성공!");
-          alert(`📅 Daily-schedule에 오늘의 학습(Day ${dayNum} - ${title})이 성공적으로 등록되었습니다!`);
-        } else {
-          console.warn("스케줄러 연동 실패:", res.error);
-          alert(`⚠️ Daily-schedule 연동 실패:\n${res.error}\n\n설정(⚙️) 메뉴에서 Supabase URL과 Key를 확인해 주세요.`);
-        }
-      });
+      if (hasSyncedDayOnDate(todayStr, dayNum) || syncInFlightRef.current.has(syncKey)) {
+        console.log(`Day ${dayNum}은(는) 오늘(${todayStr}) 이미 스케줄러에 등록되어 중복 등록을 건너뜁니다.`);
+      } else {
+        syncInFlightRef.current.add(syncKey);
+        const title = dayTitle || dayDataList.find(d => String(d.day) === String(dayNum))?.title || "영어 회화";
+        const start = practiceStartTime || new Date(Date.now() - 20 * 60 * 1000); // 20m fallback
+        syncEventToScheduler(dayNum, title, supabaseUrl, supabaseKey, start, end)
+          .then((res) => {
+            if (res.success) {
+              markDaySyncedOnDate(todayStr, dayNum);
+              if (!res.alreadyExists) {
+                console.log("스케줄러 연동 성공!");
+                alert(`📅 Daily-schedule에 오늘의 학습(Day ${dayNum} - ${title})이 성공적으로 등록되었습니다!`);
+              } else {
+                console.log(`Day ${dayNum} 이미 DB에 등록됨 (중복 알림 생략)`);
+              }
+            } else {
+              console.warn("스케줄러 연동 실패:", res.error);
+              alert(`⚠️ Daily-schedule 연동 실패:\n${res.error}\n\n설정(⚙️) 메뉴에서 Supabase URL과 Key를 확인해 주세요.`);
+            }
+          })
+          .finally(() => {
+            syncInFlightRef.current.delete(syncKey);
+          });
+      }
     } else {
       console.log("Supabase 연동이 비활성화 상태입니다. (설정에서 활성화 필요)");
     }
 
     if (lastCompleteDate === todayStr) {
-      return; // Already completed today
-    } else if (lastCompleteDate) {
+      return; // Streak already updated today
+    }
+
+    let newStreak = streak;
+    if (lastCompleteDate) {
       const yesterday = new Date();
       yesterday.setDate(yesterday.getDate() - 1);
-      const yesterdayStr = yesterday.toLocaleDateString("en-CA");
+      const yesterdayStr = getLocalDateStr(yesterday);
 
       if (lastCompleteDate === yesterdayStr) {
         newStreak += 1;
@@ -264,12 +337,6 @@ function App() {
     setStreak(newStreak);
     localStorage.setItem("daily_english_streak", newStreak);
     localStorage.setItem("daily_english_last_complete_date", todayStr);
-
-    setFirstTrainingCompleted(prev => {
-      const updated = { ...prev, [dayNum]: true };
-      localStorage.setItem("daily_english_first_training_completed", JSON.stringify(updated));
-      return updated;
-    });
   };
 
   const handleImportJSON = (event) => {
@@ -309,6 +376,7 @@ function App() {
           localStorage.removeItem("daily_english_medals");
           localStorage.removeItem("daily_english_streak");
           localStorage.removeItem("daily_english_last_complete_date");
+          localStorage.removeItem(SCHEDULER_SYNCED_DAYS_KEY);
           setProgress({});
           setFirstTrainingCompleted({});
           setMedals({});
@@ -350,6 +418,7 @@ function App() {
       localStorage.removeItem("daily_english_medals");
       localStorage.removeItem("daily_english_streak");
       localStorage.removeItem("daily_english_last_complete_date");
+      localStorage.removeItem(SCHEDULER_SYNCED_DAYS_KEY);
       setDayDataList(DAILY_DATA);
       setProgress({});
       setFirstTrainingCompleted({});
@@ -367,6 +436,8 @@ function App() {
   const selectedDayForSheetData = selectedDayForSheet
     ? dayDataList.find((d) => d.day === selectedDayForSheet)
     : null;
+
+  const isSlideTwoActive = Boolean(activeDay || showExpressionQuiz);
 
   return (
     <div className="app-container">
@@ -386,6 +457,21 @@ function App() {
                 : practiceMode === "test" 
                   ? `Day ${displayedDayData.day} - 스피킹 시험 🏆` 
                   : `Day ${displayedDayData.day} - ${displayedDayData.title}`}
+            </span>
+          </>
+        ) : showExpressionQuiz ? (
+          <>
+            <button
+              className="back-button"
+              onClick={() => setShowExpressionQuiz(false)}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M15.41 16.59L10.83 12L15.41 7.41L14 6L8 12L14 18L15.41 16.59Z" fill="currentColor"/>
+              </svg>
+              뒤로
+            </button>
+            <span className="nav-title" style={{ fontSize: "15px", fontWeight: "700" }}>
+              핵심 표현 빈칸 퀴즈 ✍️
             </span>
           </>
         ) : (
@@ -444,13 +530,13 @@ function App() {
       </header>
 
       {/* Main Content Area with Sliding Transition */}
-      <main className={`main-content ${activeDay ? "practice-mode" : ""}`} style={{ padding: 0 }}>
+      <main className={`main-content ${isSlideTwoActive ? "practice-mode" : ""}`} style={{ padding: 0 }}>
         <div className="app-slider-container">
           <div className="app-slider">
             {/* Slide 1: Day List Dashboard */}
             <div 
               className="app-slide dashboard-slide"
-              style={{ transform: activeDay ? "translateX(-100%)" : "translateX(0%)" }}
+              style={{ transform: isSlideTwoActive ? "translateX(-100%)" : "translateX(0%)" }}
             >
               <div style={{ marginBottom: "20px" }}>
                 <h1 style={{ fontSize: "24px", fontWeight: "800", color: "var(--text-primary)" }}>
@@ -464,17 +550,22 @@ function App() {
               <DayList
                 data={dayDataList}
                 onSelectDay={setSelectedDayForSheet}
+                onOpenExpressionQuiz={() => {
+                  setSelectedDayForSheet(null);
+                  setActiveDay(null);
+                  setShowExpressionQuiz(true);
+                }}
                 progress={progress}
                 medals={medals}
               />
             </div>
 
-            {/* Slide 2: Day Practice */}
+            {/* Slide 2: Day Practice or Multi-Day Expression Quiz */}
             <div 
               className="app-slide practice-slide"
-              style={{ transform: activeDay ? "translateX(0%)" : "translateX(100%)" }}
+              style={{ transform: isSlideTwoActive ? "translateX(0%)" : "translateX(100%)" }}
             >
-              {displayedDayData && (
+              {displayedDayData ? (
                 <DayPractice
                   key={displayedDayData.day}
                   dayData={displayedDayData}
@@ -490,7 +581,13 @@ function App() {
                   geminiApiKey={geminiApiKey}
                   isFirstCompleted={!!firstTrainingCompleted[displayedDayData.day]}
                 />
-              )}
+              ) : showExpressionQuiz ? (
+                <MultiDayExpressionQuizView
+                  dayDataList={dayDataList}
+                  progress={progress}
+                  onBack={() => setShowExpressionQuiz(false)}
+                />
+              ) : null}
             </div>
           </div>
         </div>
