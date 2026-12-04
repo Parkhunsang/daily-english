@@ -5,6 +5,10 @@ import basicSsl from '@vitejs/plugin-basic-ssl'
 // https://vite.dev/config/
 export default defineConfig(({ command }) => ({
   base: command === 'serve' ? '/' : '/daily-english/',
+  assetsInclude: ['**/*.lottie'],
+  optimizeDeps: {
+    include: ['@lottiefiles/dotlottie-react', '@lottiefiles/dotlottie-web']
+  },
   plugins: [
     react(),
     basicSsl()
