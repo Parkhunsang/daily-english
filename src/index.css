@@ -1992,4 +1992,326 @@ body {
   box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
 }
 
+/* ---------------------------------------------------- */
+/* Day Detail Page (5-Step Hub)                         */
+/* ---------------------------------------------------- */
+.day-detail-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: var(--background-color);
+}
+
+.day-detail-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 16px calc(var(--safe-bottom) + 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.day-detail-hero {
+  background: #FFFFFF;
+  border: 2px solid #E2E8F0;
+  border-bottom: 5px solid #CBD5E1;
+  border-radius: 22px;
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.day-detail-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.day-detail-badge {
+  font-size: 11.5px;
+  font-weight: 850;
+  color: var(--accent-color);
+  background: var(--accent-light);
+  padding: 4px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.4px;
+}
+
+.day-detail-medal {
+  font-size: 12px;
+  font-weight: 800;
+  color: #B45309;
+  background: #FEF3C7;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.day-detail-title {
+  font-size: 21px;
+  font-weight: 850;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.day-detail-key-expr {
+  background: #F8FAFC;
+  border: 1.5px solid #E2E8F0;
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.day-detail-key-expr .label {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.day-detail-key-expr p {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.day-detail-key-expr .meaning {
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.day-detail-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.day-detail-progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--text-secondary);
+}
+
+.day-detail-progress-header .count {
+  color: var(--accent-color);
+  font-weight: 850;
+}
+
+.day-detail-progress-bg {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: #EEF2F6;
+  overflow: hidden;
+}
+
+.day-detail-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-color), var(--success-color));
+  transition: width 0.3s ease;
+}
+
+.day-step-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.day-step-card {
+  width: 100%;
+  background: #FFFFFF;
+  border: 2px solid #E2E8F0;
+  border-bottom: 5px solid #CBD5E1;
+  border-radius: 20px;
+  padding: 14px 14px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-bottom-width 0.12s ease, border-color 0.2s ease;
+}
+
+.day-step-card:active {
+  transform: translateY(3px);
+  border-bottom-width: 2px;
+}
+
+.day-step-card.completed {
+  border-color: rgba(0, 200, 151, 0.45);
+  border-bottom-color: rgba(0, 200, 151, 0.65);
+  background: linear-gradient(135deg, #FFFFFF 0%, #F0FDF9 100%);
+}
+
+.day-step-icon-box {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.day-step-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.day-step-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.day-step-num {
+  font-size: 10.5px;
+  font-weight: 850;
+  letter-spacing: 0.4px;
+}
+
+.day-step-done-badge {
+  font-size: 10.5px;
+  font-weight: 850;
+  color: #059669;
+  background: var(--success-light);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.day-step-title {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.day-step-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.day-step-arrow {
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* ---------------------------------------------------- */
+/* Step 3: Word Block Assembly Quiz                     */
+/* ---------------------------------------------------- */
+.block-quiz-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: var(--background-color);
+}
+
+.block-quiz-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 16px calc(var(--safe-bottom) + 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.block-answer-tray {
+  min-height: 92px;
+  padding: 12px;
+  border-radius: 16px;
+  background: #F8FAFC;
+  border: 2px dashed #CBD5E1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  gap: 8px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.block-answer-tray.correct {
+  border-style: solid;
+  border-color: var(--success-color);
+  background: #ECFDF5;
+}
+
+.block-answer-tray.wrong {
+  border-style: solid;
+  border-color: var(--error-color);
+  background: #FEF2F2;
+}
+
+.block-answer-tray.shake {
+  animation: exprShake 0.32s ease;
+}
+
+.block-tray-placeholder {
+  width: 100%;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 20px 8px;
+}
+
+.block-word-bank {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 2px;
+  min-height: 52px;
+}
+
+.block-word-chip {
+  background: #FFFFFF;
+  color: var(--text-primary);
+  border: 2px solid #E2E8F0;
+  border-bottom: 4px solid #CBD5E1;
+  border-radius: 12px;
+  padding: 8px 13px;
+  font-size: 14.5px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-bottom-width 0.1s ease, background-color 0.15s ease;
+}
+
+.block-word-chip:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.block-word-chip.selected {
+  background: #F5F3FF;
+  border-color: rgba(124, 58, 237, 0.4);
+  border-bottom-color: rgba(124, 58, 237, 0.6);
+  color: var(--accent-color);
+}
+
+.block-word-chip:disabled {
+  cursor: default;
+  opacity: 0.9;
+}
+
+.block-action-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+
 

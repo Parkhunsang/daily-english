@@ -1,8 +1,6 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { AudioVisualizer } from "./AudioVisualizer";
 import { Confetti } from "./Confetti";
-import { ExpressionBlankQuiz } from "./ExpressionBlankQuiz";
-import { buildDayExpressionQuestions } from "../utils/expressionQuiz";
 import {
   playSuccessSound,
   playFailureSound,
@@ -149,16 +147,13 @@ export function DayPractice({
   onSaveMedal,
   passingThreshold = 70,
   onDayCompleted,
+  onStepComplete,
   preferredAi,
   geminiApiKey,
   isFirstCompleted,
 }) {
   const dialogue = dayData.dialogue;
   const dayProgress = progress[dayData.day] || {};
-  const dayExpressionQuestions = useMemo(
-    () => buildDayExpressionQuestions(dayData),
-    [dayData],
-  );
 
   const handleRequestAiExplanation = (sentenceEn, sentenceKo) => {
     askExternalAi(sentenceEn, sentenceKo, preferredAi);
@@ -270,11 +265,12 @@ export function DayPractice({
       hasCompletedViaPracticeRef.current
     ) {
       completedTriggeredRef.current = true;
+      onStepComplete?.("speak");
       if (onDayCompleted) {
         onDayCompleted(dayData.day, dayData.title);
       }
     }
-  }, [isCompleted, mode, dayData.day, dayData.title, onDayCompleted]);
+  }, [isCompleted, mode, dayData.day, dayData.title, onDayCompleted, onStepComplete]);
 
   // Clean up recording and TTS on unmount
   useEffect(() => {
@@ -906,6 +902,7 @@ export function DayPractice({
           if (onSaveMedal) {
             onSaveMedal(dayData.day, medalType);
           }
+          onStepComplete?.("test");
           if (onDayCompleted && !completedTriggeredRef.current) {
             completedTriggeredRef.current = true;
             onDayCompleted(dayData.day, dayData.title);
@@ -1239,7 +1236,7 @@ export function DayPractice({
                 {isPassed ? "다시 도전하기 🏆" : "재시험 치기 🔄"}
               </button>
               <button className="duo-btn-secondary" onClick={onBack}>
-                대시보드로 돌아가기
+                Day 상세로 돌아가기
               </button>
             </div>
           </div>
@@ -1328,15 +1325,21 @@ export function DayPractice({
           </div>
 
           <div className="preview-footer-action">
-            <button className="duo-btn-primary" onClick={onSwitchToSpeak}>
-              실전 말하기 훈련 시작 🎙️
+            <button
+              className="duo-btn-primary"
+              onClick={() => {
+                onStepComplete?.("preview");
+                onBack();
+              }}
+            >
+              미리보기 완료하고 돌아가기 ✓
             </button>
             <button
               className="duo-btn-secondary"
               style={{ marginTop: "8px" }}
-              onClick={onBack}
+              onClick={onSwitchToSpeak}
             >
-              대시보드로 돌아가기
+              바로 실전 스피킹 훈련하기 🎙️
             </button>
           </div>
         </div>
@@ -1645,20 +1648,76 @@ export function DayPractice({
         </div>
       ) : (
         /* ---------------------------------------------------- */
-        /* 오늘의 표현 - Day Completion Blank-Fill Quiz         */
+        /* Step 2 Speaking Completion View                      */
         /* ---------------------------------------------------- */
         <div className="duo-completion-view">
-          <ExpressionBlankQuiz
-            key={`day_expr_${dayData.day}`}
-            questions={dayExpressionQuestions}
-            variant="completion"
-            dayData={dayData}
-            onSpeak={handleSpeakTTS}
-            onFinishBack={onBack}
-            onRetryDialogue={handleReset}
-            quizTitle="오늘의 표현"
-            quizSubtitle="한글 뜻을 보고 영어 문장의 빈칸을 채워보세요!"
-          />
+          <div className="duo-report-card expr-summary-card">
+            <div className="expr-summary-badge">
+              STEP 2 완료 · Day {dayData.day}
+            </div>
+            <h2 className="expr-summary-title">실전 스피킹 훈련 완료! 🎙️</h2>
+            <p className="expr-summary-sub">
+              Day {dayData.day}의 {dialogue.length}문장을 모두 성공적으로 말했어요.
+            </p>
+
+            <div className="duo-report-stats" style={{ display: "flex", gap: "12px", width: "100%", margin: "10px 0" }}>
+              <div
+                className="duo-report-stat-item"
+                style={{
+                  flex: 1,
+                  background: "#FFFFFF",
+                  border: "2px solid #E2E8F0",
+                  borderBottom: "5px solid #CBD5E1",
+                  borderRadius: "18px",
+                  padding: "14px 10px",
+                  textAlign: "center",
+                }}
+              >
+                <div style={{ fontSize: "10px", color: "var(--text-muted)", fontWeight: "750" }}>
+                  연습 문장
+                </div>
+                <div style={{ fontSize: "22px", fontWeight: "850", color: "var(--accent-color)", marginTop: "4px" }}>
+                  {dialogue.length} / {dialogue.length}
+                </div>
+              </div>
+              <div
+                className="duo-report-stat-item"
+                style={{
+                  flex: 1,
+                  background: "#FFFFFF",
+                  border: "2px solid #E2E8F0",
+                  borderBottom: "5px solid #CBD5E1",
+                  borderRadius: "18px",
+                  padding: "14px 10px",
+                  textAlign: "center",
+                }}
+              >
+                <div style={{ fontSize: "10px", color: "var(--text-muted)", fontWeight: "750" }}>
+                  달성률
+                </div>
+                <div style={{ fontSize: "22px", fontWeight: "850", color: "var(--success-color)", marginTop: "4px" }}>
+                  100%
+                </div>
+              </div>
+            </div>
+
+            <div className="expr-summary-actions">
+              <button
+                type="button"
+                className="duo-btn-primary"
+                onClick={onBack}
+              >
+                Day 상세로 돌아가기
+              </button>
+              <button
+                type="button"
+                className="duo-btn-secondary"
+                onClick={handleReset}
+              >
+                다시 연습하기
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

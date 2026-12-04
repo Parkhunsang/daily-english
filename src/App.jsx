@@ -2,11 +2,16 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import SplashScreen from "./components/SplashScreen";
 import { DAILY_DATA } from "./data";
 import { DayList } from "./components/DayList";
+import { DayDetailView } from "./components/DayDetailView";
 import { DayPractice } from "./components/DayPractice";
+import { WordBlockQuiz } from "./components/WordBlockQuiz";
+import { ExpressionBlankQuiz } from "./components/ExpressionBlankQuiz";
 import { MultiDayExpressionQuizView } from "./components/MultiDayExpressionQuizView";
+import { buildDayExpressionQuestions } from "./utils/expressionQuiz";
 import { syncEventToScheduler } from "./utils/schedulerSync";
 
 const SCHEDULER_SYNCED_DAYS_KEY = "daily_english_scheduler_synced_days";
+const STEP_PROGRESS_KEY = "daily_english_step_progress";
 
 const getLocalDateStr = (date = new Date()) => {
   const year = date.getFullYear();
@@ -62,10 +67,10 @@ const decodeKey = (str) => {
 function App() {
   const [dayDataList, setDayDataList] = useState(DAILY_DATA);
   const [activeDay, setActiveDay] = useState(null);
+  const [activeStep, setActiveStep] = useState(null); // null | "preview" | "speak" | "blocks" | "review" | "test"
   const [showExpressionQuiz, setShowExpressionQuiz] = useState(false);
   const [progress, setProgress] = useState({});
-  const [selectedDayForSheet, setSelectedDayForSheet] = useState(null);
-  const [practiceMode, setPracticeMode] = useState("speak"); // "preview" or "speak"
+  const [stepProgress, setStepProgress] = useState({});
   const [showSettings, setShowSettings] = useState(false);
   const [medals, setMedals] = useState({});
   const [sensitivity, setSensitivity] = useState(70);
@@ -99,6 +104,10 @@ function App() {
       const storedProgress = localStorage.getItem("daily_english_progress");
       if (storedProgress) {
         setProgress(JSON.parse(storedProgress));
+      }
+      const storedStepProgress = localStorage.getItem(STEP_PROGRESS_KEY);
+      if (storedStepProgress) {
+        setStepProgress(JSON.parse(storedStepProgress));
       }
       const storedFirstTraining = localStorage.getItem(
         "daily_english_first_training_completed",
@@ -264,6 +273,26 @@ function App() {
       return newProgress;
     });
   };
+
+  const handleMarkStepComplete = useCallback((dayNum, stepKey) => {
+    setStepProgress((prev) => {
+      const daySteps = prev[dayNum] || {};
+      if (daySteps[stepKey]) return prev;
+      const updated = {
+        ...prev,
+        [dayNum]: {
+          ...daySteps,
+          [stepKey]: true,
+        },
+      };
+      try {
+        localStorage.setItem(STEP_PROGRESS_KEY, JSON.stringify(updated));
+      } catch (e) {
+        console.error("Failed to save step progress to localStorage", e);
+      }
+      return updated;
+    });
+  }, []);
 
   // Save earned test medals (Gold > Silver > Bronze priority)
   const handleSaveMedal = (dayNum, medalType) => {
@@ -456,12 +485,14 @@ function App() {
         } else {
           newList = parsed;
           localStorage.removeItem("daily_english_progress");
+          localStorage.removeItem(STEP_PROGRESS_KEY);
           localStorage.removeItem("daily_english_first_training_completed");
           localStorage.removeItem("daily_english_medals");
           localStorage.removeItem("daily_english_streak");
           localStorage.removeItem("daily_english_last_complete_date");
           localStorage.removeItem(SCHEDULER_SYNCED_DAYS_KEY);
           setProgress({});
+          setStepProgress({});
           setFirstTrainingCompleted({});
           setMedals({});
           setStreak(0);
@@ -509,6 +540,7 @@ function App() {
     ) {
       localStorage.removeItem("daily_english_custom_dialogues");
       localStorage.removeItem("daily_english_progress");
+      localStorage.removeItem(STEP_PROGRESS_KEY);
       localStorage.removeItem("daily_english_first_training_completed");
       localStorage.removeItem("daily_english_medals");
       localStorage.removeItem("daily_english_streak");
@@ -516,6 +548,7 @@ function App() {
       localStorage.removeItem(SCHEDULER_SYNCED_DAYS_KEY);
       setDayDataList(DAILY_DATA);
       setProgress({});
+      setStepProgress({});
       setFirstTrainingCompleted({});
       setMedals({});
       setStreak(0);
@@ -528,9 +561,31 @@ function App() {
     ? dayDataList.find((d) => d.day === activeDay)
     : null;
 
-  const selectedDayForSheetData = selectedDayForSheet
-    ? dayDataList.find((d) => d.day === selectedDayForSheet)
-    : null;
+  // Merge explicit stepProgress with legacy progress/medals so existing users see accurate checks
+  const getDayStepCompletion = (dayData) => {
+    if (!dayData) return {};
+    const saved = stepProgress[dayData.day] || {};
+    const dayProg = progress[dayData.day] || {};
+    const allDialogueDone =
+      Array.isArray(dayData.dialogue) &&
+      dayData.dialogue.length > 0 &&
+      dayData.dialogue.every((line) => dayProg[line.id] === true);
+    return {
+      preview: Boolean(saved.preview),
+      speak: Boolean(saved.speak || allDialogueDone),
+      blocks: Boolean(saved.blocks),
+      review: Boolean(saved.review),
+      test: Boolean(saved.test || medals[dayData.day]),
+    };
+  };
+
+  const STEP_TITLES = {
+    preview: "1단계 · 대화문 미리보기",
+    speak: "2단계 · 실전 스피킹 훈련",
+    blocks: "3단계 · 단어 블록 조립",
+    review: "4단계 · 표현 복습",
+    test: "5단계 · 도전 스피킹 훈련 🏆",
+  };
 
   const isSlideTwoActive = Boolean(activeDay || showExpressionQuiz);
 
@@ -546,7 +601,16 @@ function App() {
       <header className="nav-header">
         {activeDay && displayedDayData ? (
           <>
-            <button className="back-button" onClick={() => setActiveDay(null)}>
+            <button
+              className="back-button"
+              onClick={() => {
+                if (activeStep) {
+                  setActiveStep(null);
+                } else {
+                  setActiveDay(null);
+                }
+              }}
+            >
               <svg
                 width="20"
                 height="20"
@@ -559,17 +623,15 @@ function App() {
                   fill="currentColor"
                 />
               </svg>
-              뒤로
+              {activeStep ? "단계 목록" : "뒤로"}
             </button>
             <span
               className="nav-title"
               style={{ fontSize: "15px", fontWeight: "700" }}
             >
-              {practiceMode === "preview"
-                ? "대화문 미리보기"
-                : practiceMode === "test"
-                  ? `Day ${displayedDayData.day} - 스피킹 시험 🏆`
-                  : `Day ${displayedDayData.day} - ${displayedDayData.title}`}
+              {activeStep
+                ? STEP_TITLES[activeStep]
+                : `Day ${displayedDayData.day} - ${displayedDayData.title}`}
             </span>
           </>
         ) : showExpressionQuiz ? (
@@ -721,10 +783,15 @@ function App() {
 
               <DayList
                 data={dayDataList}
-                onSelectDay={setSelectedDayForSheet}
+                onSelectDay={(dayNum) => {
+                  setShowExpressionQuiz(false);
+                  setActiveDay(dayNum);
+                  setActiveStep(null);
+                  setPracticeStartTime(new Date());
+                }}
                 onOpenExpressionQuiz={() => {
-                  setSelectedDayForSheet(null);
                   setActiveDay(null);
+                  setActiveStep(null);
                   setShowExpressionQuiz(true);
                 }}
                 progress={progress}
@@ -732,7 +799,7 @@ function App() {
               />
             </div>
 
-            {/* Slide 2: Day Practice or Multi-Day Expression Quiz */}
+            {/* Slide 2: Day Detail (5 Steps), Step View, or Multi-Day Expression Quiz */}
             <div
               className="app-slide practice-slide"
               style={{
@@ -742,23 +809,65 @@ function App() {
               }}
             >
               {displayedDayData ? (
-                <DayPractice
-                  key={displayedDayData.day}
-                  dayData={displayedDayData}
-                  progress={progress}
-                  onMarkSentenceCorrect={handleMarkSentenceCorrect}
-                  onBack={() => setActiveDay(null)}
-                  mode={practiceMode}
-                  onSwitchToSpeak={() => setPracticeMode("speak")}
-                  onSaveMedal={handleSaveMedal}
-                  passingThreshold={sensitivity}
-                  onDayCompleted={handleDayCompleted}
-                  preferredAi={preferredAi}
-                  geminiApiKey={geminiApiKey}
-                  isFirstCompleted={
-                    !!firstTrainingCompleted[displayedDayData.day]
-                  }
-                />
+                !activeStep ? (
+                  <DayDetailView
+                    dayData={displayedDayData}
+                    stepCompletion={getDayStepCompletion(displayedDayData)}
+                    medal={medals[displayedDayData.day] || null}
+                    onSelectStep={(stepKey) => {
+                      setPracticeStartTime(new Date());
+                      setActiveStep(stepKey);
+                    }}
+                  />
+                ) : activeStep === "blocks" ? (
+                  <WordBlockQuiz
+                    key={`blocks_${displayedDayData.day}`}
+                    dayData={displayedDayData}
+                    onComplete={() =>
+                      handleMarkStepComplete(displayedDayData.day, "blocks")
+                    }
+                    onBack={() => setActiveStep(null)}
+                  />
+                ) : activeStep === "review" ? (
+                  <div className="multi-quiz-layout">
+                    <div className="multi-quiz-scroll">
+                      <ExpressionBlankQuiz
+                        key={`review_${displayedDayData.day}`}
+                        questions={buildDayExpressionQuestions(displayedDayData)}
+                        variant="completion"
+                        dayData={displayedDayData}
+                        onComplete={() =>
+                          handleMarkStepComplete(displayedDayData.day, "review")
+                        }
+                        onFinishBack={() => setActiveStep(null)}
+                        finishBackLabel="Day 상세로 돌아가기"
+                        quizTitle="4단계 · 표현 복습"
+                        quizSubtitle="한글 뜻을 보고 영어 문장의 빈칸을 채워보세요!"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <DayPractice
+                    key={`${displayedDayData.day}_${activeStep}`}
+                    dayData={displayedDayData}
+                    progress={progress}
+                    onMarkSentenceCorrect={handleMarkSentenceCorrect}
+                    onBack={() => setActiveStep(null)}
+                    mode={activeStep}
+                    onSwitchToSpeak={() => setActiveStep("speak")}
+                    onSaveMedal={handleSaveMedal}
+                    passingThreshold={sensitivity}
+                    onDayCompleted={handleDayCompleted}
+                    onStepComplete={(stepKey) =>
+                      handleMarkStepComplete(displayedDayData.day, stepKey)
+                    }
+                    preferredAi={preferredAi}
+                    geminiApiKey={geminiApiKey}
+                    isFirstCompleted={
+                      !!firstTrainingCompleted[displayedDayData.day]
+                    }
+                  />
+                )
               ) : showExpressionQuiz ? (
                 <MultiDayExpressionQuizView
                   dayDataList={dayDataList}
@@ -770,101 +879,6 @@ function App() {
           </div>
         </div>
       </main>
-
-      {/* iOS Bottom Sheet Backdrop */}
-      {selectedDayForSheet && (
-        <div
-          className="duo-sheet-backdrop"
-          onClick={() => setSelectedDayForSheet(null)}
-        />
-      )}
-
-      {/* iOS Bottom Sheet Panel */}
-      <div className={`duo-bottom-sheet ${selectedDayForSheet ? "open" : ""}`}>
-        <div className="duo-sheet-handle"></div>
-        {selectedDayForSheetData && (
-          <>
-            <div className="duo-sheet-header">
-              <span className="duo-sheet-day">
-                Day {selectedDayForSheetData.day}
-              </span>
-              <h3 className="duo-sheet-title">
-                {selectedDayForSheetData.title}
-              </h3>
-            </div>
-
-            <div className="duo-sheet-preview-text">
-              <span className="label">대표 표현</span>
-              <p>
-                "{selectedDayForSheetData.vocabulary[0]?.phrase} (
-                {selectedDayForSheetData.vocabulary[0]?.meaning})"
-              </p>
-            </div>
-
-            <div className="duo-sheet-actions">
-              <button
-                className="duo-sheet-btn preview"
-                onClick={() => {
-                  setPracticeMode("preview");
-                  setActiveDay(selectedDayForSheet);
-                  setSelectedDayForSheet(null);
-                  setPracticeStartTime(new Date());
-                }}
-              >
-                <div className="icon-box">📖</div>
-                <div className="text-box">
-                  <span className="title">대화문 미리보기</span>
-                  <span className="desc">
-                    전체 대화 스크립트를 먼저 읽고 오디오를 들어봅니다.
-                  </span>
-                </div>
-              </button>
-
-              <button
-                className="duo-sheet-btn speak"
-                onClick={() => {
-                  setPracticeMode("speak");
-                  setActiveDay(selectedDayForSheet);
-                  setSelectedDayForSheet(null);
-                  setPracticeStartTime(new Date());
-                }}
-              >
-                <div className="icon-box">🎙️</div>
-                <div className="text-box">
-                  <span className="title">실전 스피킹 훈련</span>
-                  <span className="desc">
-                    한 문장씩 영어로 말하며 채점 훈련을 시작합니다.
-                  </span>
-                </div>
-              </button>
-
-              <button
-                className="duo-sheet-btn test"
-                onClick={() => {
-                  setPracticeMode("test");
-                  setActiveDay(selectedDayForSheet);
-                  setSelectedDayForSheet(null);
-                  setPracticeStartTime(new Date());
-                }}
-                style={{
-                  borderColor: "#FF9500",
-                  background: "rgba(255, 149, 0, 0.02)",
-                }}
-              >
-                <div className="icon-box">🏆</div>
-                <div className="text-box">
-                  <span className="title" style={{ color: "#FF9500" }}>
-                    도전! 스피킹 시험
-                  </span>
-                  <span className="desc">
-                    힌트 없이 하트 3개로 내 실력을 검증합니다.
-                  </span>
-                </div>
-              </button>
-            </div>
-          </>
-        )}
-      </div>
 
       {/* Settings Bottom Sheet Backdrop */}
       {showSettings && (

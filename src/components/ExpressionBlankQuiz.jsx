@@ -13,6 +13,8 @@ export function ExpressionBlankQuiz({
   dayData = null,
   onSpeak = null,
   onFinishBack = null,
+  finishBackLabel = null,
+  onComplete = null,
   onRetryDialogue = null,
   onReplayNew = null,
   quizTitle = "오늘의 표현",
@@ -134,6 +136,7 @@ export function ExpressionBlankQuiz({
   const handleNext = () => {
     if (currentIndex + 1 >= totalCount) {
       setIsFinished(true);
+      onComplete?.();
       return;
     }
     setCurrentIndex((prev) => prev + 1);
@@ -343,7 +346,8 @@ export function ExpressionBlankQuiz({
                 }
                 onClick={onFinishBack}
               >
-                {variant === "completion" ? "계속하기" : "홈으로 돌아가기"}
+                {finishBackLabel ||
+                  (variant === "completion" ? "계속하기" : "홈으로 돌아가기")}
               </button>
             )}
 
