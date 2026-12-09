@@ -7,6 +7,7 @@ import {
   getSharedAudioContext,
 } from "../utils/audioSynth";
 import { askExternalAi } from "../utils/aiLauncher";
+import { DialoguePreviewView } from "./DialoguePreviewView";
 
 // Helper to prepend standard WAV header to raw 16-bit mono 24kHz PCM data from Gemini
 const createWavHeader = (
@@ -1245,105 +1246,69 @@ export function DayPractice({
     );
   }
 
+  // Resolve cached or fetched TTS audio URL for Step 1 sequential preview
+  const resolveSentenceAudioUrl = async (cleanText) => {
+    if (!cleanText) return null;
+
+    if (globalTtsAudioCache[cleanText]) {
+      return globalTtsAudioCache[cleanText];
+    }
+
+    try {
+      const cachedBlob = await getCachedAudio(cleanText);
+      if (cachedBlob) {
+        const audioUrl = URL.createObjectURL(cachedBlob);
+        globalTtsAudioCache[cleanText] = audioUrl;
+        return audioUrl;
+      }
+    } catch {
+      // Ignore IndexedDB read error and continue
+    }
+
+    if (isRateLimited || ttsSuspendedRef.current) {
+      return null;
+    }
+
+    if (globalTtsAudioFetching[cleanText]) {
+      try {
+        return await globalTtsAudioFetching[cleanText];
+      } catch {
+        return null;
+      }
+    }
+
+    if (geminiApiKey) {
+      try {
+        return await prefetchTTSAsync(cleanText);
+      } catch {
+        return null;
+      }
+    }
+
+    return null;
+  };
+
+  const stopDayPracticeAudio = () => {
+    if (ttsAudioRef.current) {
+      ttsAudioRef.current.pause();
+      ttsAudioRef.current = null;
+    }
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  };
+
   if (mode === "preview") {
     return (
-      <div className="preview-layout">
-        <div className="preview-scroll-container">
-          <div className="preview-intro-card">
-            <h3>📖 전체 대화 대본</h3>
-            <p>
-              훈련 전에 대본을 읽어보고 재생 버튼을 눌러 원어민 발음을
-              들어보세요.
-            </p>
-          </div>
-
-          <div className="preview-dialogue-list">
-            {dialogue.map((item) => (
-              <div key={item.id} className={`preview-msg-row ${item.speaker}`}>
-                <div className="preview-speaker-label">
-                  {item.speaker === "A" ? "Hun Sang" : "Han Bi"}
-                </div>
-                <div
-                  className="preview-bubble"
-                  onClick={(e) => handleSpeakTTS(item.en, e)}
-                >
-                  <div className="ko">{item.ko}</div>
-                  <div className="en">{item.en.replace(/\*/g, "")}</div>
-                  <div
-                    style={{ display: "flex", gap: "6px", marginTop: "8px" }}
-                  >
-                    <button
-                      className="preview-tts-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleSpeakTTS(item.en, e);
-                      }}
-                    >
-                      <svg
-                        width="12"
-                        height="12"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <path
-                          d="M3 9V15H7L12 20V4L7 9H3ZM16.5 12C16.5 10.23 15.48 8.71 14 8V16C15.48 15.29 16.5 13.77 16.5 12Z"
-                          fill="currentColor"
-                        />
-                      </svg>
-                      듣기
-                    </button>
-                    <button
-                      className="preview-ai-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleRequestAiExplanation(item.en, item.ko);
-                      }}
-                      style={{
-                        background:
-                          "linear-gradient(135deg, rgba(124, 58, 237, 0.12) 0%, rgba(255, 90, 95, 0.12) 100%)",
-                        color: "var(--accent-color)",
-                        border: "none",
-                        borderRadius: "10px",
-                        padding: "5px 12px",
-                        fontSize: "11.5px",
-                        fontWeight: "800",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "4px",
-                        cursor: "pointer",
-                        boxShadow: "0 2px 5px rgba(0,0,0,0.02)",
-                        transition: "all 0.2s",
-                      }}
-                    >
-                      💬 AI 질문
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="preview-footer-action">
-            <button
-              className="duo-btn-primary"
-              onClick={() => {
-                onStepComplete?.("preview");
-                onBack();
-              }}
-            >
-              미리보기 완료하고 돌아가기 ✓
-            </button>
-            <button
-              className="duo-btn-secondary"
-              style={{ marginTop: "8px" }}
-              onClick={onSwitchToSpeak}
-            >
-              바로 실전 스피킹 훈련하기 🎙️
-            </button>
-          </div>
-        </div>
-      </div>
+      <DialoguePreviewView
+        dayData={dayData}
+        resolveAudioUrl={resolveSentenceAudioUrl}
+        onSpeakSingle={handleSpeakTTS}
+        onStopAudio={stopDayPracticeAudio}
+        onBack={onBack}
+        onStepComplete={() => onStepComplete?.("preview")}
+        onSwitchToSpeak={onSwitchToSpeak}
+      />
     );
   }
 

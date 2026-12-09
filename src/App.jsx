@@ -595,16 +595,18 @@ function App() {
   };
 
   const isSlideTwoActive = Boolean(activeDay || showExpressionQuiz);
+  const isWarmThemePage =
+    (!activeStep || activeStep === "preview") && !showExpressionQuiz;
 
   return (
-    <div className={`app-container ${!isSlideTwoActive ? "is-home" : ""}`}>
+    <div className={`app-container ${isWarmThemePage ? "is-home" : ""}`}>
       {showSplash && (
         <SplashScreen
           isLoading={isSplashLoading}
           onFinish={handleSplashFinish}
         />
       )}
-      {!isSlideTwoActive && (
+      {isWarmThemePage && (
         <div className="home-ambient-layer" aria-hidden="true">
           <div className="home-blob-1">
             <img src={blob1Svg} alt="" width="440" height="440" />
@@ -615,18 +617,12 @@ function App() {
         </div>
       )}
       {/* Navigation Header */}
-      <header className={`nav-header ${!isSlideTwoActive ? "nav-header--home" : ""}`}>
-        {activeDay && displayedDayData ? (
+      <header className={`nav-header ${isWarmThemePage ? "nav-header--home" : ""}`}>
+        {activeDay && activeStep && activeStep !== "preview" && displayedDayData ? (
           <>
             <button
               className="back-button"
-              onClick={() => {
-                if (activeStep) {
-                  setActiveStep(null);
-                } else {
-                  setActiveDay(null);
-                }
-              }}
+              onClick={() => setActiveStep(null)}
             >
               <svg
                 width="20"
@@ -640,15 +636,13 @@ function App() {
                   fill="currentColor"
                 />
               </svg>
-              {activeStep ? "단계 목록" : "뒤로"}
+              단계 목록
             </button>
             <span
               className="nav-title"
               style={{ fontSize: "15px", fontWeight: "700" }}
             >
-              {activeStep
-                ? STEP_TITLES[activeStep]
-                : `Day ${displayedDayData.day} - ${displayedDayData.title}`}
+              {STEP_TITLES[activeStep]}
             </span>
           </>
         ) : showExpressionQuiz ? (
@@ -750,11 +744,11 @@ function App() {
                   <DayDetailView
                     dayData={displayedDayData}
                     stepCompletion={getDayStepCompletion(displayedDayData)}
-                    medal={medals[displayedDayData.day] || null}
                     onSelectStep={(stepKey) => {
                       setPracticeStartTime(new Date());
                       setActiveStep(stepKey);
                     }}
+                    onBack={() => setActiveDay(null)}
                   />
                 ) : activeStep === "blocks" ? (
                   <WordBlockQuiz

@@ -1,163 +1,243 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
+import backChevronSvg from "../assets/figma/back-chevron.svg";
+import speakerBtnSvg from "../assets/figma/speaker-btn.svg";
+import { speakSimpleTts, stopSimpleTts } from "../utils/simpleTts";
 
 const STEPS = [
   {
     key: "preview",
     number: 1,
-    icon: "📖",
-    title: "대화문 미리보기",
-    desc: "전체 대화 스크립트를 읽고 원어민 발음(TTS)을 들어봐요.",
-    accent: "#6366F1",
+    title: "1단계 · 대화문 미리보기",
+    desc: "대화문을 원어민 음성(TTS)으로 듣기",
   },
   {
     key: "speak",
     number: 2,
-    icon: "🎙️",
-    title: "실전 스피킹 훈련",
-    desc: "한 문장씩 영어로 말하며 발음 정확도를 훈련해요.",
-    accent: "#00C897",
+    title: "2단계 · 실전 스피킹 훈련",
+    desc: "상황에 맞춰 대화 세션 따라 말하기",
   },
   {
     key: "blocks",
     number: 3,
-    icon: "🧩",
-    title: "단어 블록 조립",
-    desc: "대화 문장을 단어 블록으로 순서대로 조립해 봐요.",
-    accent: "#7C3AED",
+    title: "3단계 · 단어 블록 조립",
+    desc: "흩어진 단어 블록을 순서대로 조립하기",
   },
   {
     key: "review",
     number: 4,
-    icon: "✍️",
-    title: "표현 복습",
-    desc: "한글 뜻을 보고 핵심 표현 빈칸을 타이핑해 맞춰요.",
-    accent: "#EC4899",
+    title: "4단계 · 표현 빈칸 복습",
+    desc: "3단계에서 조립한 핵심 표현 다시 익히기",
   },
   {
     key: "test",
     number: 5,
-    icon: "🏆",
-    title: "도전 스피킹 훈련",
-    desc: "힌트 없이 하트 3개로 실력을 검증해요.",
-    accent: "#FF9500",
+    title: "5단계 · 도전 스피킹 훈련",
+    desc: "힌트 없이 실전처럼 말하기 테스트",
   },
 ];
 
 export function DayDetailView({
   dayData,
   stepCompletion = {},
-  medal = null,
   onSelectStep,
+  onBack,
 }) {
+  const [playingLineId, setPlayingLineId] = useState(null);
+
+  useEffect(() => {
+    return () => {
+      stopSimpleTts();
+    };
+  }, [dayData?.day]);
+
   if (!dayData) return null;
 
+  const dialogue = Array.isArray(dayData.dialogue) ? dayData.dialogue : [];
+  const previewLines = dialogue.slice(0, 2);
   const completedCount = STEPS.filter((s) => stepCompletion[s.key]).length;
-  const progressPct = Math.round((completedCount / STEPS.length) * 100);
-  const firstVocab = dayData.vocabulary?.[0];
+  const nextIncompleteKey =
+    STEPS.find((s) => !stepCompletion[s.key])?.key || null;
+
+  const handleSpeakLine = async (line) => {
+    setPlayingLineId(line.id);
+    await speakSimpleTts(line.en);
+    setTimeout(() => {
+      setPlayingLineId((prev) => (prev === line.id ? null : prev));
+    }, 600);
+  };
+
+  const handleBackClick = () => {
+    stopSimpleTts();
+    if (onBack) onBack();
+  };
+
+  const handleStepClick = (stepKey) => {
+    stopSimpleTts();
+    if (onSelectStep) onSelectStep(stepKey);
+  };
+
+  const dayNumStr = String(dayData.day).padStart(2, "0");
 
   return (
-    <div className="day-detail-layout">
-      <div className="day-detail-scroll">
-        {/* Hero / Summary Card */}
-        <div className="day-detail-hero">
-          <div className="day-detail-hero-top">
-            <span className="day-detail-badge">
-              DAY {String(dayData.day).padStart(3, "0")}
+    <div className="detail-page-layout">
+      <div className="detail-page-scroll">
+        {/* Top Navigation Row */}
+        <div className="detail-top-nav">
+          <button
+            type="button"
+            className="detail-back-btn"
+            onClick={handleBackClick}
+            aria-label="메인으로 돌아가기"
+          >
+            <img src={backChevronSvg} alt="" width="24" height="24" />
+            <span className="detail-top-title">
+              Day {dayNumStr} · {dayData.title}
             </span>
-            {medal && (
-              <span className="day-detail-medal">
-                {medal === "gold"
-                  ? "🥇 금메달"
-                  : medal === "silver"
-                    ? "🥈 은메달"
-                    : "🥉 동메달"}
-              </span>
-            )}
+          </button>
+
+          <span className="detail-progress-pill">
+            {completedCount}/{STEPS.length}
+          </span>
+        </div>
+
+        {/* Preview Glass Card */}
+        <section
+          className="detail-preview-card"
+          aria-label={`오늘의 ${dialogue.length}문장 미리보기`}
+        >
+          <div className="detail-preview-header">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <path
+                d="M4 14V12C4 7.58172 7.58172 4 12 4C16.4183 4 20 7.58172 20 12V14"
+                stroke="#933600"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+              <rect
+                x="3"
+                y="13"
+                width="4"
+                height="7"
+                rx="2"
+                stroke="#933600"
+                strokeWidth="2"
+              />
+              <rect
+                x="17"
+                y="13"
+                width="4"
+                height="7"
+                rx="2"
+                stroke="#933600"
+                strokeWidth="2"
+              />
+            </svg>
+            <span className="detail-preview-heading">
+              오늘의 {dialogue.length}문장 미리보기
+            </span>
           </div>
 
-          <h1 className="day-detail-title">{dayData.title}</h1>
-
-          {firstVocab && (
-            <div className="day-detail-key-expr">
-              <span className="label">대표 표현</span>
-              <p>
-                "{firstVocab.phrase}"{" "}
-                <span className="meaning">({firstVocab.meaning})</span>
-              </p>
+          {previewLines.length > 0 && (
+            <div className="detail-preview-list">
+              {previewLines.map((line) => (
+                <div key={line.id} className="detail-preview-item">
+                  <div className="detail-preview-texts">
+                    <p className="detail-preview-en">&ldquo;{line.en}&rdquo;</p>
+                    <p className="detail-preview-ko">{line.ko}</p>
+                  </div>
+                  <button
+                    type="button"
+                    className={`detail-speaker-btn ${
+                      playingLineId === line.id ? "playing" : ""
+                    }`}
+                    onClick={() => handleSpeakLine(line)}
+                    aria-label={`${line.en} 발음 듣기`}
+                    title="발음 듣기"
+                  >
+                    <img src={speakerBtnSvg} alt="" width="28" height="28" />
+                  </button>
+                </div>
+              ))}
             </div>
           )}
 
-          <div className="day-detail-progress-wrap">
-            <div className="day-detail-progress-header">
-              <span>단계별 학습 현황</span>
-              <span className="count">
-                {completedCount} / {STEPS.length} 완료 ({progressPct}%)
-              </span>
-            </div>
-            <div className="day-detail-progress-bg">
-              <div
-                className="day-detail-progress-fill"
-                style={{ width: `${progressPct}%` }}
+          <button
+            type="button"
+            className="detail-preview-cta"
+            onClick={() => handleStepClick("preview")}
+          >
+            <span>대화문 미리보기</span>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <path
+                d="M5 12H19M19 12L13 6M19 12L13 18"
+                stroke="#d96b27"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
-            </div>
-          </div>
+            </svg>
+          </button>
+        </section>
+
+        {/* Training Step Selector */}
+        <div className="detail-steps-header">
+          <h2 className="detail-steps-title">훈련 단계 선택</h2>
+          <span className="detail-steps-subtitle">
+            원하는 단계부터 자유롭게 시작
+          </span>
         </div>
 
-        {/* 5 Independent Step Cards */}
-        <div className="day-step-list">
+        <div className="detail-step-list">
           {STEPS.map((step) => {
             const isDone = Boolean(stepCompletion[step.key]);
+            const isCurrent = !isDone && step.key === nextIncompleteKey;
+            const stateClass = isDone
+              ? "state-completed"
+              : isCurrent
+                ? "state-current"
+                : "state-pending";
+
             return (
               <button
                 key={step.key}
                 type="button"
-                className={`day-step-card ${isDone ? "completed" : ""}`}
-                onClick={() => onSelectStep(step.key)}
+                className={`detail-step-card ${stateClass}`}
+                onClick={() => handleStepClick(step.key)}
               >
-                <div
-                  className="day-step-icon-box"
-                  style={{
-                    background: isDone
-                      ? "var(--success-light)"
-                      : `${step.accent}15`,
-                    color: isDone ? "var(--success-color)" : step.accent,
-                  }}
-                >
-                  <span>{step.icon}</span>
+                <div className="detail-step-badge">
+                  {isDone ? "✓" : step.number}
                 </div>
 
-                <div className="day-step-body">
-                  <div className="day-step-meta">
-                    <span
-                      className="day-step-num"
-                      style={{ color: step.accent }}
-                    >
-                      STEP {step.number}
-                    </span>
-                    {isDone && (
-                      <span className="day-step-done-badge">✓ 완료</span>
-                    )}
-                  </div>
-                  <div className="day-step-title">{step.title}</div>
-                  <div className="day-step-desc">{step.desc}</div>
+                <div className="detail-step-body">
+                  <div className="detail-step-title">{step.title}</div>
+                  <div className="detail-step-desc">{step.desc}</div>
                 </div>
 
-                <div className="day-step-arrow">
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      d="M9 6L15 12L9 18"
-                      stroke="currentColor"
-                      strokeWidth="2.4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
+                <div className="detail-step-action">
+                  {isDone ? (
+                    <span>완료</span>
+                  ) : isCurrent ? (
+                    <>
+                      <span>{completedCount > 0 ? "이어하기" : "시작하기"}</span>
+                      <span>→</span>
+                    </>
+                  ) : (
+                    <span>시작 &gt;</span>
+                  )}
                 </div>
               </button>
             );
