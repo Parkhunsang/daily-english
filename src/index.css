@@ -2313,5 +2313,728 @@ body {
   gap: 8px;
 }
 
+/* ---------------------------------------------------- */
+/* Figma Main Page Renewal (Warm Cream & Peach Theme)   */
+/* ---------------------------------------------------- */
+
+@font-face {
+  font-family: "Jalnan 2";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_231029@1.1/JalnanGothic.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Gmarket Sans";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansMedium.woff") format("woff");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+.app-container.is-home {
+  background-color: #fdfbf9;
+}
+
+/* Ambient Blobs Layer (Home Only) */
+.home-ambient-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.home-blob-1 {
+  position: absolute;
+  left: -106px;
+  top: 64px;
+  width: 260px;
+  height: 260px;
+}
+
+.home-blob-1 img {
+  position: absolute;
+  left: -90px;
+  top: -90px;
+  display: block;
+  max-width: none;
+}
+
+.home-blob-2 {
+  position: absolute;
+  right: -44px;
+  top: 602px;
+  width: 240px;
+  height: 240px;
+}
+
+.home-blob-2 img {
+  position: absolute;
+  left: -110px;
+  top: -110px;
+  display: block;
+  max-width: none;
+}
+
+/* Home Navigation Header */
+.nav-header.nav-header--home {
+  position: relative;
+  z-index: 10;
+  background: transparent;
+  border-bottom: none;
+  padding: calc(var(--safe-top) + 12px) 24px 0;
+  height: auto;
+  min-height: 66px;
+  justify-content: center;
+}
+
+.home-header-inner {
+  position: relative;
+  width: 100%;
+  height: 66px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.home-logo-lockup {
+  position: relative;
+  width: 66.8px;
+  height: 56px;
+  flex-shrink: 0;
+}
+
+.home-logo-symbol {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 66.772px;
+  height: 45.219px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.home-logo-symbol img {
+  position: absolute;
+  height: 288.64%;
+  left: -64.8%;
+  top: -67.26%;
+  width: 227.65%;
+  max-width: none;
+  display: block;
+}
+
+.home-logo-wordmark {
+  position: absolute;
+  left: 0;
+  top: 45.2px;
+  width: 66.799px;
+  height: 10.799px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.home-logo-wordmark img {
+  position: absolute;
+  height: 685.71%;
+  left: -14.61%;
+  top: -423.21%;
+  width: 129.1%;
+  max-width: none;
+  display: block;
+}
+
+.home-settings-btn {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 50%;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.home-settings-btn:hover {
+  background-color: rgba(229, 139, 85, 0.08);
+}
+
+.home-settings-btn:active {
+  transform: translateY(-50%) scale(0.92);
+}
+
+/* Dashboard Slide overrides for Home */
+.app-container.is-home .main-content {
+  position: relative;
+  z-index: 1;
+}
+
+.app-slide.dashboard-slide.dashboard-slide--home {
+  padding: 13px 24px calc(var(--safe-bottom) + 28px);
+  background: transparent;
+}
+
+/* Main Page Content Wrapper */
+.home-view {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+/* 1. Challenge Journey Progress Section */
+.home-journey-section {
+  border-radius: 8px;
+  padding: 14px 12px 17px;
+  margin-bottom: 13px;
+}
+
+.home-journey-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 11px;
+  gap: 8px;
+}
+
+.home-journey-title {
+  font-family: "Jalnan 2", "Jua", sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: #2d221b;
+}
+
+.home-journey-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  color: #e58b55;
+  white-space: nowrap;
+}
+
+.home-journey-bar-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+  background-color: #e0e0e0;
+  overflow: hidden;
+}
+
+.home-journey-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #f29f6d 0%, #e58b55 100%);
+  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 2. Today's Recommended Study Glassmorphic Hero Card */
+.home-recommend-card {
+  position: relative;
+  border-radius: 24px;
+  border: 1.2px solid rgba(255, 255, 255, 0.95);
+  background-image: linear-gradient(
+    122.15deg,
+    rgba(255, 255, 255, 0.75) 2.98%,
+    rgba(252, 232, 216, 0.45) 56.34%,
+    rgba(229, 139, 85, 0.22) 100%
+  );
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow:
+    0px 14px 28px -4px rgba(140, 74, 34, 0.14),
+    inset 0px 1.5px 6px 0px rgba(255, 255, 255, 0.8);
+  padding: 16px 14px 18px;
+  margin-bottom: 17px;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.2s ease;
+}
+
+.home-recommend-card:active {
+  transform: scale(0.992);
+}
+
+.home-recommend-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 11px;
+}
+
+.home-recommend-heading {
+  font-family: "Jalnan 2", "Jua", sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: #a35120;
+}
+
+.home-recommend-status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 7px;
+  border-radius: 16px;
+  background: rgba(253, 230, 212, 0.85);
+  border: 1px solid rgba(229, 139, 85, 0.25);
+  font-family: "Jua", sans-serif;
+  font-size: 8.5px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: #d96b27;
+  white-space: nowrap;
+}
+
+.home-recommend-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.home-recommend-day-box {
+  width: 37px;
+  min-height: 36px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(229, 139, 85, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: "Jua", sans-serif;
+  color: #e58b55;
+  text-align: center;
+}
+
+.home-recommend-day-label {
+  font-family: "Jua", sans-serif;
+  font-size: 8px;
+  line-height: 1.15;
+}
+
+.home-recommend-day-num {
+  font-family: "Jua", sans-serif;
+  font-size: 10px;
+  line-height: 1.15;
+}
+
+.home-recommend-texts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.home-recommend-title {
+  font-family: "Jua", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: #7a685d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-recommend-sub {
+  font-family: "Gmarket Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #7a685d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-recommend-segments {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  padding: 0 3px;
+  margin-bottom: 22px;
+}
+
+.home-recommend-segment {
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(45, 34, 27, 0.08);
+  transition: background-color 0.25s ease;
+}
+
+.home-recommend-segment.filled {
+  background: #e58b55;
+}
+
+.home-recommend-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  border-radius: 9999px;
+  border: none;
+  background: linear-gradient(90deg, #f09b66 0%, #e58b55 100%);
+  box-shadow:
+    0px 4px 6px rgba(229, 139, 85, 0.28),
+    inset 0px 1px 2px 0px rgba(255, 255, 255, 0.35);
+  font-family: "Gmarket Sans", sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+.home-recommend-cta:hover {
+  filter: brightness(1.03);
+}
+
+.home-recommend-cta:active {
+  transform: scale(0.97);
+}
+
+/* 3. Curriculum Section Header & Filters */
+.home-curriculum-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.home-curriculum-title {
+  font-family: "Jua", sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 20px;
+  color: #2d221b;
+}
+
+.home-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+}
+
+.home-filter-dropdown-wrap {
+  position: relative;
+}
+
+.home-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #ead8ca;
+  background: rgba(255, 255, 255, 0.8);
+  font-family: "Jua", sans-serif;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 20px;
+  color: #000000;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.home-filter-chip.active {
+  background: #fde6d4;
+  border-color: #e58b55;
+  color: #a35120;
+}
+
+.home-filter-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 96px;
+  background: #ffffff;
+  border: 1px solid #ead8ca;
+  border-radius: 14px;
+  padding: 4px;
+  box-shadow: 0 10px 24px rgba(45, 34, 27, 0.12);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.home-filter-menu-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-family: "Jua", sans-serif;
+  font-size: 12px;
+  line-height: 18px;
+  color: #2d221b;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.home-filter-menu-item:hover {
+  background: #fdf6f0;
+}
+
+.home-filter-menu-item.selected {
+  background: #fde6d4;
+  color: #a35120;
+}
+
+/* 4. Day Range Tabs */
+.home-range-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  margin-bottom: 16px;
+  margin-right: -24px;
+  padding-right: 24px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.home-range-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.home-range-tab {
+  flex-shrink: 0;
+  border: none;
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: #ffffff;
+  font-family: "Jua", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+  color: #ead8ca;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+}
+
+.home-range-tab.active {
+  background: #2d221b;
+  color: #ffffff;
+}
+
+.home-range-tab:active {
+  transform: scale(0.96);
+}
+
+/* 5. Day Curriculum Cards (3 States: in-progress / not-started / completed) */
+.home-day-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.home-day-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border-style: solid;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.home-day-card:active {
+  transform: scale(0.985);
+}
+
+/* State: In-Progress (1/5 ~ 4/5) */
+.home-day-card.state-in-progress {
+  background: #ffffff;
+  border-width: 1.5px;
+  border-color: #e58b55;
+}
+
+.home-day-card.state-in-progress .home-day-badge {
+  background: #fde6d4;
+  color: #e58b55;
+}
+
+.home-day-card.state-in-progress .home-day-status-text {
+  color: #e58b55;
+}
+
+/* State: Not-Started (0/5) */
+.home-day-card.state-not-started {
+  background: #ffffff;
+  border-width: 1px;
+  border-color: #efe4dc;
+}
+
+.home-day-card.state-not-started .home-day-badge {
+  background: #f7efe9;
+  color: #8c7a6e;
+}
+
+.home-day-card.state-not-started .home-day-status-text {
+  color: #b3a398;
+}
+
+/* State: Completed (5/5) */
+.home-day-card.state-completed {
+  background: #f8f2ec;
+  border-width: 1px;
+  border-color: #e8ddd4;
+}
+
+.home-day-card.state-completed .home-day-badge {
+  background: #e8ddd4;
+  color: #7a685d;
+}
+
+.home-day-card.state-completed .home-day-status-text {
+  color: #7a685d;
+}
+
+.home-day-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5px;
+  flex-shrink: 0;
+  font-family: "Jua", sans-serif;
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.home-day-badge.is-triple-digit {
+  font-size: 10.5px;
+  gap: 1px;
+}
+
+.home-day-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.home-day-title {
+  font-family: "Jua", sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: #2d221b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-day-quote {
+  font-family: "Jua", sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: #7a685d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-day-progress {
+  width: 48px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+}
+
+.home-day-status-text {
+  width: 100%;
+  font-family: "Gmarket Sans", sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.home-day-dots {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.home-day-dot {
+  width: 8px;
+  height: 4px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+/* Dot colors per state */
+.home-day-card.state-in-progress .home-day-dot {
+  background: #f5e6dc;
+}
+.home-day-card.state-in-progress .home-day-dot.filled {
+  background: #e58b55;
+}
+
+.home-day-card.state-not-started .home-day-dot {
+  background: #efe4dc;
+}
+
+.home-day-card.state-completed .home-day-dot {
+  background: rgba(229, 139, 85, 0.65);
+}
+
+/* Empty State inside Curriculum List */
+.home-empty-state {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px dashed #e8ddd4;
+  border-radius: 16px;
+  padding: 28px 16px;
+  text-align: center;
+  font-family: "Jua", sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #8c7a6e;
+}
+
+
 
 

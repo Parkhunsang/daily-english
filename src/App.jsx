@@ -9,6 +9,10 @@ import { ExpressionBlankQuiz } from "./components/ExpressionBlankQuiz";
 import { MultiDayExpressionQuizView } from "./components/MultiDayExpressionQuizView";
 import { buildDayExpressionQuestions } from "./utils/expressionQuiz";
 import { syncEventToScheduler } from "./utils/schedulerSync";
+import logoSourceImg from "./assets/figma/logo-source.png";
+import settingsIconSvg from "./assets/figma/settings.svg";
+import blob1Svg from "./assets/figma/blob-1.svg";
+import blob2Svg from "./assets/figma/blob-2.svg";
 
 const SCHEDULER_SYNCED_DAYS_KEY = "daily_english_scheduler_synced_days";
 const STEP_PROGRESS_KEY = "daily_english_step_progress";
@@ -562,22 +566,25 @@ function App() {
     : null;
 
   // Merge explicit stepProgress with legacy progress/medals so existing users see accurate checks
-  const getDayStepCompletion = (dayData) => {
-    if (!dayData) return {};
-    const saved = stepProgress[dayData.day] || {};
-    const dayProg = progress[dayData.day] || {};
-    const allDialogueDone =
-      Array.isArray(dayData.dialogue) &&
-      dayData.dialogue.length > 0 &&
-      dayData.dialogue.every((line) => dayProg[line.id] === true);
-    return {
-      preview: Boolean(saved.preview),
-      speak: Boolean(saved.speak || allDialogueDone),
-      blocks: Boolean(saved.blocks),
-      review: Boolean(saved.review),
-      test: Boolean(saved.test || medals[dayData.day]),
-    };
-  };
+  const getDayStepCompletion = useCallback(
+    (dayData) => {
+      if (!dayData) return {};
+      const saved = stepProgress[dayData.day] || {};
+      const dayProg = progress[dayData.day] || {};
+      const allDialogueDone =
+        Array.isArray(dayData.dialogue) &&
+        dayData.dialogue.length > 0 &&
+        dayData.dialogue.every((line) => dayProg[line.id] === true);
+      return {
+        preview: Boolean(saved.preview),
+        speak: Boolean(saved.speak || allDialogueDone),
+        blocks: Boolean(saved.blocks),
+        review: Boolean(saved.review),
+        test: Boolean(saved.test || medals[dayData.day]),
+      };
+    },
+    [stepProgress, progress, medals],
+  );
 
   const STEP_TITLES = {
     preview: "1단계 · 대화문 미리보기",
@@ -590,15 +597,25 @@ function App() {
   const isSlideTwoActive = Boolean(activeDay || showExpressionQuiz);
 
   return (
-    <div className="app-container">
+    <div className={`app-container ${!isSlideTwoActive ? "is-home" : ""}`}>
       {showSplash && (
         <SplashScreen
           isLoading={isSplashLoading}
           onFinish={handleSplashFinish}
         />
       )}
+      {!isSlideTwoActive && (
+        <div className="home-ambient-layer" aria-hidden="true">
+          <div className="home-blob-1">
+            <img src={blob1Svg} alt="" width="440" height="440" />
+          </div>
+          <div className="home-blob-2">
+            <img src={blob2Svg} alt="" width="460" height="460" />
+          </div>
+        </div>
+      )}
       {/* Navigation Header */}
-      <header className="nav-header">
+      <header className={`nav-header ${!isSlideTwoActive ? "nav-header--home" : ""}`}>
         {activeDay && displayedDayData ? (
           <>
             <button
@@ -662,85 +679,26 @@ function App() {
             </span>
           </>
         ) : (
-          <>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <div
-                style={{ display: "flex", flexDirection: "column", gap: "2px" }}
-              >
-                <span
-                  className="nav-title"
-                  style={{
-                    color: "var(--accent-color)",
-                    fontSize: "19px",
-                    fontWeight: "850",
-                    letterSpacing: "-0.5px",
-                  }}
-                >
-                  Hunsanglingo 🏆
-                </span>
-                <span
-                  style={{
-                    fontSize: "11px",
-                    fontWeight: "600",
-                    color: "var(--text-muted)",
-                  }}
-                >
-                  하루 10분 영어 스피킹
-                </span>
+          <div className="home-header-inner">
+            <div className="home-logo-lockup" aria-label="Hunsanglingo">
+              <div className="home-logo-symbol">
+                <img src={logoSourceImg} alt="" />
               </div>
-              {streak > 0 && (
-                <span
-                  className="header-streak-badge"
-                  title="연속 학습 스트릭!"
-                  style={{
-                    background:
-                      "linear-gradient(135deg, #FF5A5F 0%, #FF9500 100%)",
-                    color: "#FFFFFF",
-                    fontSize: "11px",
-                    fontWeight: "800",
-                    padding: "3px 8px",
-                    borderRadius: "12px",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "2px",
-                    boxShadow: "0 3px 8px rgba(255, 90, 95, 0.2)",
-                  }}
-                >
-                  🔥 {streak}일
-                </span>
-              )}
+              <div className="home-logo-wordmark">
+                <img src={logoSourceImg} alt="Hunsanglingo" />
+              </div>
             </div>
 
             <button
-              className="btn-settings-gear"
+              type="button"
+              className="home-settings-btn"
               onClick={() => setShowSettings(true)}
               title="설정 및 대본 가져오기"
-              style={{
-                background: "none",
-                border: "none",
-                color: "var(--text-primary)",
-                cursor: "pointer",
-                padding: "8px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                transition: "transform 0.2s ease",
-              }}
+              aria-label="설정 열기"
             >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M19.43 12.98C19.47 12.66 19.5 12.34 19.5 12C19.5 11.66 19.47 11.34 19.43 11.02L21.54 9.37C21.73 9.22 21.78 8.95 21.66 8.73L19.66 5.27C19.54 5.05 19.27 4.97 19.05 5.05L16.56 6.05C16.04 5.65 15.48 5.32 14.87 5.07L14.49 2.42C14.46 2.18 14.25 2 14 2H10C9.75 2 9.54 2.18 9.51 2.42L9.13 5.07C8.52 5.32 7.96 5.66 7.44 6.05L4.95 5.05C4.73 4.96 4.46 5.05 4.34 5.27L2.34 8.73C2.21 8.95 2.27 9.22 2.46 9.37L4.57 11.02C4.53 11.34 4.5 11.67 4.5 12C4.5 12.33 4.53 12.66 4.57 12.98L2.46 14.63C2.27 14.78 2.21 15.05 2.34 15.27L4.34 18.73C4.46 18.95 4.73 19.03 4.95 18.95L7.44 17.95C7.96 18.35 8.52 18.68 9.13 18.93L9.51 21.58C9.54 21.82 9.75 22 10 22H14C14.25 22 14.46 21.82 14.49 21.58L14.87 18.93C15.48 18.68 16.04 18.34 16.56 17.95L19.05 18.95C19.27 19.04 19.54 18.95 19.66 18.73L21.66 15.27C21.78 15.05 21.73 14.78 21.54 14.63L19.43 12.98ZM12 15.5C10.07 15.5 8.5 13.93 8.5 12C8.5 10.07 10.07 8.5 12 8.5C13.93 8.5 15.5 10.07 15.5 12C15.5 13.93 13.93 15.5 12 15.5Z"
-                  fill="currentColor"
-                />
-              </svg>
+              <img src={settingsIconSvg} alt="" width="24" height="24" />
             </button>
-          </>
+          </div>
         )}
       </header>
 
@@ -753,34 +711,13 @@ function App() {
           <div className="app-slider">
             {/* Slide 1: Day List Dashboard */}
             <div
-              className="app-slide dashboard-slide"
+              className="app-slide dashboard-slide dashboard-slide--home"
               style={{
                 transform: isSlideTwoActive
                   ? "translateX(-100%)"
                   : "translateX(0%)",
               }}
             >
-              <div style={{ marginBottom: "20px" }}>
-                <h1
-                  style={{
-                    fontSize: "24px",
-                    fontWeight: "800",
-                    color: "var(--text-primary)",
-                  }}
-                >
-                  학습 관리 대시보드
-                </h1>
-                <p
-                  style={{
-                    fontSize: "14px",
-                    color: "var(--text-muted)",
-                    marginTop: "4px",
-                  }}
-                >
-                  오늘 공부할 일차를 선택하고, 외운 문장을 체크받으세요.
-                </p>
-              </div>
-
               <DayList
                 data={dayDataList}
                 onSelectDay={(dayNum) => {
@@ -789,13 +726,13 @@ function App() {
                   setActiveStep(null);
                   setPracticeStartTime(new Date());
                 }}
-                onOpenExpressionQuiz={() => {
-                  setActiveDay(null);
-                  setActiveStep(null);
-                  setShowExpressionQuiz(true);
+                onSelectDayStep={(dayNum, stepKey) => {
+                  setShowExpressionQuiz(false);
+                  setActiveDay(dayNum);
+                  setActiveStep(stepKey);
+                  setPracticeStartTime(new Date());
                 }}
-                progress={progress}
-                medals={medals}
+                getDayStepCompletion={getDayStepCompletion}
               />
             </div>
 
