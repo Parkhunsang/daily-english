@@ -2413,6 +2413,14 @@ body {
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Gmarket Sans";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansBold.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 .app-container.is-home {
   background-color: #fdfbf9;
 }
@@ -3764,3 +3772,707 @@ body {
 .step1-next-btn:active {
   transform: scale(0.985);
 }
+
+/* ---------------------------------------------------- */
+/* Figma Step 2: Practical Speaking (Hunsanglingo)      */
+/* ---------------------------------------------------- */
+
+@keyframes step2RecordingPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 4px rgba(217, 78, 40, 0.18),
+      0 8px 20px -4px rgba(217, 78, 40, 0.42);
+  }
+  50% {
+    box-shadow:
+      0 0 0 11px rgba(217, 78, 40, 0.06),
+      0 8px 24px -4px rgba(217, 78, 40, 0.52);
+  }
+}
+
+@keyframes step2SpeakerRipple {
+  0% {
+    box-shadow: 0 0 0 0 rgba(229, 139, 85, 0.35);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgba(229, 139, 85, 0);
+  }
+}
+
+@keyframes step2TtsPulse {
+  0%,
+  100% {
+    opacity: 0.78;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.step2-layout {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background-color: #fdfbf9;
+  font-family: "Gmarket Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #2d221b;
+}
+
+.step2-aurora-top-left {
+  position: absolute;
+  top: -60px;
+  left: -70px;
+  width: 280px;
+  height: 280px;
+  border-radius: 9999px;
+  background: #fad2b4;
+  opacity: 0.45;
+  filter: blur(90px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.step2-aurora-right {
+  position: absolute;
+  top: 260px;
+  right: -90px;
+  width: 260px;
+  height: 260px;
+  border-radius: 9999px;
+  background: #e58b55;
+  opacity: 0.2;
+  filter: blur(90px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 1. Top Navigation Bar (Unified with Stage 1 & Detail Page) */
+.step2-top-wrap {
+  padding: 0 24px;
+  z-index: 10;
+  flex-shrink: 0;
+}
+
+.step2-top-wrap .detail-top-nav {
+  margin-bottom: 4px;
+}
+
+/* 2. Slim Progress Bar Row (No Close Button) */
+.step2-progress-row {
+  padding: 6px 24px 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 10;
+  flex-shrink: 0;
+}
+
+.step2-progress-track {
+  flex: 1;
+  height: 6px;
+  background: #efe4dc;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.step2-progress-fill {
+  height: 100%;
+  background: #e58b55;
+  border-radius: 9999px;
+  transition: width 0.5s ease-out;
+}
+
+.step2-progress-counter {
+  font-family: "Gmarket Sans", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: #7a685d;
+  font-variant-numeric: tabular-nums;
+  min-width: 26px;
+  text-align: right;
+}
+
+/* Optional AI TTS Cache Status Pill (Warm Theme) */
+.step2-tts-status {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-family: "Gmarket Sans", sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  z-index: 10;
+  margin-top: 2px;
+  flex-shrink: 0;
+  background: rgba(253, 230, 212, 0.7);
+  color: #d96b27;
+  border: 1px solid #ead8ca;
+}
+
+.step2-tts-status.loading {
+  animation: step2TtsPulse 1.8s infinite ease-in-out;
+}
+
+.step2-tts-status.ready {
+  background: rgba(248, 242, 236, 0.9);
+  color: #7a685d;
+  border-color: #e8ddd4;
+}
+
+.step2-tts-status.rate-limited {
+  background: rgba(254, 243, 199, 0.75);
+  color: #b45309;
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
+.step2-tts-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* 3. Center Hero Stage & Liquid Glass Card (Strict single glass surface) */
+.step2-hero-stage {
+  flex: 1;
+  position: relative;
+  width: 100%;
+  padding: 8px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  z-index: 10;
+}
+
+.step2-liquid-card {
+  position: absolute;
+  width: calc(100% - 48px);
+  max-width: 354px;
+  border-radius: 22px;
+  padding: 48px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.8) 0%,
+    rgba(255, 244, 236, 0.55) 50%,
+    rgba(229, 139, 85, 0.18) 100%
+  );
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow:
+    inset 0 1.5px 4px 0 rgba(255, 255, 255, 0.9),
+    0 10px 24px -4px rgba(229, 139, 85, 0.14);
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
+}
+
+/* 1.2px Diagonal Gradient Stroke */
+.step2-liquid-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  padding: 1.2px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(255, 255, 255, 0.35) 50%,
+    rgba(229, 139, 85, 0.4) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.step2-liquid-card.active {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+  z-index: 5;
+  pointer-events: auto;
+}
+
+.step2-liquid-card.passed {
+  transform: translateY(-28px) scale(0.95);
+  opacity: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.step2-liquid-card.future {
+  transform: translateY(28px) scale(0.96);
+  opacity: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Top-Right AI Question Pill Chip inside Card */
+.step2-ai-chip {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #fde6d4;
+  border: 1px solid #ead8ca;
+  color: #d96b27;
+  font-family: "Gmarket Sans", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.12s ease;
+}
+
+.step2-ai-chip:hover {
+  filter: brightness(0.96);
+}
+
+.step2-ai-chip:active {
+  transform: scale(0.95);
+}
+
+/* Speaker Avatar */
+.step2-avatar-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.step2-avatar-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: #e58b55;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Gmarket Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 3px 10px rgba(229, 139, 85, 0.28);
+}
+
+.step2-avatar-circle.B {
+  background: #d96b27;
+}
+
+.step2-avatar-name {
+  margin-top: 6px;
+  font-family: "Gmarket Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: #7a685d;
+}
+
+/* Typing State inside Card */
+.step2-card-typing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 8px;
+}
+
+.step2-typing-label {
+  font-family: "Gmarket Sans", sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: #7a685d;
+}
+
+.step2-typing-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.step2-typing-dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e58b55;
+  animation: step1TypingBounce 1.1s infinite ease-in-out;
+}
+
+.step2-typing-dots span:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.step2-typing-dots span:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+/* Korean Target Sentence */
+.step2-ko-sentence {
+  font-family: "Jua", sans-serif;
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: #2d221b;
+  word-break: keep-all;
+  padding: 0 8px;
+  margin-bottom: 24px;
+}
+
+/* English Hint Slot (Strictly NO backdrop-filter inside liquid glass) */
+.step2-hint-slot {
+  width: 100%;
+  min-height: 68px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.22s ease, border-color 0.22s ease, transform 0.12s ease;
+}
+
+.step2-hint-slot:active {
+  transform: scale(0.99);
+}
+
+.step2-hint-slot.is-hidden {
+  background-color: rgba(253, 230, 212, 0.45);
+  border: 1px dashed #ead8ca;
+}
+
+.step2-hint-slot.is-hidden:hover {
+  background-color: rgba(253, 230, 212, 0.65);
+}
+
+.step2-hint-slot.is-revealed {
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1px solid #efe4dc;
+}
+
+.step2-hint-placeholder {
+  font-family: "Gmarket Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: #7a685d;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.step2-hint-en {
+  font-family: "Gmarket Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #d96b27;
+  word-break: keep-all;
+}
+
+/* 4. Bottom Control Dock (Slim & Clean — No Duplicate Korean Prompt) */
+.step2-bottom-dock {
+  padding: 8px 24px calc(var(--safe-bottom) + 26px);
+  z-index: 10;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.step2-feedback-slot {
+  min-height: 44px;
+  width: 100%;
+  max-width: 354px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.step2-idle-prompt {
+  font-family: "Gmarket Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: #b3a398;
+  text-align: center;
+}
+
+/* Vertical Bar Equalizer Waveform */
+.step2-waveform-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 36px;
+}
+
+.step2-eq-bar {
+  width: 3px;
+  border-radius: 999px;
+  background-color: #e58b55;
+  transition: height 0.09s ease-out;
+}
+
+/* Positive Feedback Badge */
+.step2-feedback-success {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #fde6d4;
+  border: 1px solid #ead8ca;
+  color: #d96b27;
+  font-family: "Gmarket Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Retry / Pronunciation Match Analysis Card (Warm Theme) */
+.step2-feedback-error {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #efe4dc;
+  border-radius: 16px;
+  padding: 12px 14px;
+  text-align: left;
+  box-shadow: 0 6px 16px -4px rgba(45, 34, 27, 0.06);
+}
+
+.step2-feedback-transcript {
+  font-family: "Gmarket Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: #d94e28;
+  line-height: 1.4;
+}
+
+.step2-feedback-sub {
+  font-family: "Gmarket Sans", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: #7a685d;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #efe4dc;
+}
+
+.step2-feedback-ai-btn {
+  margin-top: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fde6d4;
+  border: 1px solid #ead8ca;
+  color: #d96b27;
+  font-family: "Gmarket Sans", sans-serif;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+
+.step2-feedback-ai-btn:hover {
+  filter: brightness(0.96);
+}
+
+/* Bottom 3-Button Action Row */
+.step2-btn-row {
+  width: 100%;
+  max-width: 354px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.step2-side-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 1px solid #efe4dc;
+  color: #7a685d;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(45, 34, 27, 0.04);
+  transition: all 0.16s ease;
+}
+
+.step2-side-btn:hover {
+  border-color: #ead8ca;
+}
+
+.step2-side-btn:active {
+  transform: scale(0.95);
+}
+
+.step2-side-btn.hint-active {
+  background: #fde6d4;
+  border-color: #ead8ca;
+  color: #d96b27;
+}
+
+.step2-side-btn.tts-btn {
+  color: #d96b27;
+}
+
+.step2-side-btn.tts-playing {
+  background: #fde6d4;
+  border-color: #e58b55;
+  animation: step2SpeakerRipple 0.9s infinite ease-out;
+}
+
+/* Center Pill CTA ('말하기' <-> '완료하기') */
+.step2-cta-btn {
+  flex: 1;
+  height: 54px;
+  border-radius: 9999px;
+  border: none;
+  color: #ffffff;
+  font-family: "Jua", sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  background-color: #e58b55;
+  box-shadow: 0 8px 20px -4px rgba(229, 139, 85, 0.48);
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.step2-cta-btn:active {
+  transform: scale(0.96);
+}
+
+.step2-cta-btn.recording {
+  background-color: #d94e28;
+  box-shadow:
+    0 0 0 6px rgba(217, 78, 40, 0.16),
+    0 8px 20px -4px rgba(217, 78, 40, 0.45);
+  animation: step2RecordingPulse 1.6s infinite ease-in-out;
+}
+
+/* Step 2 Completion Screen */
+.step2-completion {
+  flex: 1;
+  padding: 24px 24px calc(var(--safe-bottom) + 32px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  z-index: 10;
+}
+
+.step2-complete-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 9999px;
+  background: #fde6d4;
+  border: 1px solid #ead8ca;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 12px rgba(229, 139, 85, 0.15);
+}
+
+.step2-complete-badge {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #fde6d4;
+  color: #d96b27;
+  font-family: "Gmarket Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.step2-complete-title {
+  font-family: "Jua", sans-serif;
+  font-size: 22px;
+  font-weight: 400;
+  color: #2d221b;
+  margin-bottom: 8px;
+}
+
+.step2-complete-desc {
+  font-family: "Gmarket Sans", sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: #7a685d;
+  margin-bottom: 30px;
+}
+
+.step2-complete-actions {
+  width: 100%;
+  max-width: 354px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.step2-complete-primary {
+  width: 100%;
+  height: 52px;
+  border-radius: 9999px;
+  border: none;
+  background: #e58b55;
+  color: #ffffff;
+  font-family: "Jua", sans-serif;
+  font-size: 16px;
+  box-shadow: 0 8px 18px -4px rgba(229, 139, 85, 0.42);
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.15s ease;
+}
+
+.step2-complete-primary:active {
+  transform: scale(0.98);
+}
+
+.step2-complete-secondary {
+  width: 100%;
+  height: 48px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 1px solid #efe4dc;
+  color: #7a685d;
+  font-family: "Gmarket Sans", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.step2-complete-secondary:hover {
+  color: #2d221b;
+  border-color: #ead8ca;
+}
+

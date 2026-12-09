@@ -8,6 +8,7 @@ import {
 } from "../utils/audioSynth";
 import { askExternalAi } from "../utils/aiLauncher";
 import { DialoguePreviewView } from "./DialoguePreviewView";
+import backChevronSvg from "../assets/figma/back-chevron.svg";
 
 // Helper to prepend standard WAV header to raw 16-bit mono 24kHz PCM data from Gemini
 const createWavHeader = (
@@ -145,6 +146,7 @@ export function DayPractice({
   onBack,
   mode,
   onSwitchToSpeak,
+  onSwitchToBlocks,
   onSaveMedal,
   passingThreshold = 70,
   onDayCompleted,
@@ -182,6 +184,8 @@ export function DayPractice({
   const [stream, setStream] = useState(null);
   const [result, setResult] = useState(null); // { success: boolean, transcript: string }
   const [isTyping, setIsTyping] = useState(false); // Typing indicator state
+  const [isTtsPlaying, setIsTtsPlaying] = useState(false);
+  const ttsRippleTimerRef = useRef(null);
 
   // Test Mode States
   const [hearts, setHearts] = useState(3);
@@ -280,6 +284,9 @@ export function DayPractice({
       if (ttsAudioRef.current) {
         ttsAudioRef.current.pause();
         ttsAudioRef.current = null;
+      }
+      if (ttsRippleTimerRef.current) {
+        clearTimeout(ttsRippleTimerRef.current);
       }
     };
   }, []);
@@ -1309,6 +1316,389 @@ export function DayPractice({
         onStepComplete={() => onStepComplete?.("preview")}
         onSwitchToSpeak={onSwitchToSpeak}
       />
+    );
+  }
+
+  if (mode === "speak") {
+    const progressPct =
+      dialogue.length > 0
+        ? Math.round((activeTurnIndex / dialogue.length) * 100)
+        : 0;
+    const isActiveHintRevealed = Boolean(revealedHints[activeTurnIndex]);
+
+    const handleStep2SpeakTTS = () => {
+      if (!activeSentence) return;
+      setIsTtsPlaying(true);
+      if (ttsRippleTimerRef.current) {
+        clearTimeout(ttsRippleTimerRef.current);
+      }
+      ttsRippleTimerRef.current = setTimeout(() => {
+        setIsTtsPlaying(false);
+      }, 2200);
+      handleSpeakTTS(activeSentence.en);
+    };
+
+    return (
+      <div className="step2-layout">
+        {/* Background Aurora Blobs (Layer Blur: 90px) */}
+        <div className="step2-aurora-top-left" aria-hidden="true" />
+        <div className="step2-aurora-right" aria-hidden="true" />
+
+        {/* Confetti Celebration Particle Effect */}
+        <Confetti active={isCompleted} />
+
+        {/* 1. Top Navigation Bar (Unified with Stage 1 & Detail Page) */}
+        <div className="step2-top-wrap">
+          <div className="detail-top-nav">
+            <button
+              type="button"
+              className="detail-back-btn"
+              onClick={onBack}
+              aria-label="단계 목록으로 돌아가기"
+            >
+              <img src={backChevronSvg} alt="" width="24" height="24" />
+              <span className="detail-top-title">2단계 · 실전 스피킹 훈련</span>
+            </button>
+
+            <span className="detail-progress-pill">2/5</span>
+          </div>
+        </div>
+
+        {/* 2. Slim Progress Bar Row (No Close Button) */}
+        {!isCompleted && (
+          <section className="step2-progress-row" aria-label="문장 학습 진행률">
+            <div className="step2-progress-track">
+              <div
+                className="step2-progress-fill"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+            <span className="step2-progress-counter">
+              {activeTurnIndex}/{dialogue.length}
+            </span>
+          </section>
+        )}
+
+        {/* AI Pronunciation Cache Loader status badge (Warm Theme) */}
+        {geminiApiKey &&
+          !isCompleted &&
+          (isRateLimited ? (
+            <div className="step2-tts-status rate-limited">
+              <span>⚠️ 시스템 음성 대체 (호출 한도 초과)</span>
+            </div>
+          ) : (
+            <div
+              className={`step2-tts-status ${
+                ttsLoadStatus.finished ? "ready" : "loading"
+              }`}
+            >
+              {ttsLoadStatus.finished ? (
+                <span>🎙️ AI 발음 준비 완료 ✓</span>
+              ) : (
+                <>
+                  <span className="step2-tts-dot" />
+                  <span>
+                    🎙️ AI 발음 준비 중... ({ttsLoadStatus.loaded}/
+                    {ttsLoadStatus.total})
+                  </span>
+                </>
+              )}
+            </div>
+          ))}
+
+        {/* 3. Center Hero Stage (Single Liquid Glass Card) */}
+        {!isCompleted ? (
+          <section className="step2-hero-stage">
+            {dialogue.map((item, index) => {
+              const isActive = index === activeTurnIndex;
+              const isPassed = index < activeTurnIndex;
+
+              let transformClass = "future";
+              if (isActive) transformClass = "active";
+              else if (isPassed) transformClass = "passed";
+
+              const isRevealed = revealedHints[index] === true;
+              const cleanEn = item.en.replace(/\*/g, "");
+
+              return (
+                <div
+                  key={item.id}
+                  className={`step2-liquid-card ${transformClass}`}
+                >
+                  {/* Top-Right [💬 AI 질문] Pill Chip */}
+                  {isActive && !isTyping && (
+                    <button
+                      type="button"
+                      className="step2-ai-chip"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRequestAiExplanation(item.en, item.ko);
+                      }}
+                    >
+                      <span>💬</span>
+                      <span>AI 질문</span>
+                    </button>
+                  )}
+
+                  {/* Speaker Avatar */}
+                  <div className="step2-avatar-wrap">
+                    <div className={`step2-avatar-circle ${item.speaker}`}>
+                      {item.speaker === "A" ? "HS" : "HB"}
+                    </div>
+                    <span className="step2-avatar-name">
+                      {item.speaker === "A" ? "Hun Sang" : "Han Bi"}
+                    </span>
+                  </div>
+
+                  {isActive && isTyping ? (
+                    <div className="step2-card-typing">
+                      <span className="step2-typing-label">
+                        대답을 생각하는 중
+                      </span>
+                      <div className="step2-typing-dots">
+                        <span />
+                        <span />
+                        <span />
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {/* Single Korean Target Sentence Placement */}
+                      <p className="step2-ko-sentence">&ldquo;{item.ko}&rdquo;</p>
+
+                      {/* English Hint Slot (No backdrop-filter inside card) */}
+                      <button
+                        type="button"
+                        className={`step2-hint-slot ${
+                          isRevealed ? "is-revealed" : "is-hidden"
+                        }`}
+                        onClick={() => isActive && toggleHint(index)}
+                      >
+                        {isRevealed ? (
+                          <span className="step2-hint-en">{cleanEn}</span>
+                        ) : (
+                          <span className="step2-hint-placeholder">
+                            🔒 터치하여 영어 힌트 보기
+                          </span>
+                        )}
+                      </button>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </section>
+        ) : (
+          /* Step 2 Completion Screen */
+          <section className="step2-completion">
+            <div className="step2-complete-icon">🎉</div>
+            <span className="step2-complete-badge">
+              {dialogue.length}/{dialogue.length} 문장 완료!
+            </span>
+            <h2 className="step2-complete-title">
+              2단계 · 실전 스피킹 훈련 완료
+            </h2>
+            <p className="step2-complete-desc">
+              Day {dayData.day}의 {dialogue.length}문장을 모두 입으로 소리 내어
+              연습했어요.
+              <br />
+              이제 3단계 단어 블록 조립으로 넘어가 볼까요?
+            </p>
+
+            <div className="step2-complete-actions">
+              <button
+                type="button"
+                className="step2-complete-primary"
+                onClick={onSwitchToBlocks || onBack}
+              >
+                {onSwitchToBlocks
+                  ? "3단계 · 단어 블록 조립으로 이동 →"
+                  : "Day 상세로 돌아가기"}
+              </button>
+              <button
+                type="button"
+                className="step2-complete-secondary"
+                onClick={handleReset}
+              >
+                다시 한 번 처음부터 훈련하기
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* 4. Bottom Control Dock (Slim & Clean, No Duplicate Korean Prompt) */}
+        {!isCompleted && (
+          <footer className="step2-bottom-dock">
+            {/* Feedback / Vertical Bar Equalizer Slot */}
+            <div className="step2-feedback-slot">
+              {isTyping ? (
+                <div className="step2-card-typing" style={{ padding: 0, flexDirection: "row", gap: "8px" }}>
+                  <span className="step2-idle-prompt">
+                    상대방이 대답할 말을 적는 중
+                  </span>
+                  <div className="step2-typing-dots">
+                    <span />
+                    <span />
+                    <span />
+                  </div>
+                </div>
+              ) : isRecording ? (
+                <AudioVisualizer
+                  stream={stream}
+                  isRecording={isRecording}
+                  variant="bars"
+                />
+              ) : !result ? (
+                <p className="step2-idle-prompt">
+                  아래 마이크 버튼을 눌러 말해보세요
+                </p>
+              ) : result.success ? (
+                <div className="step2-feedback-success">
+                  <span>
+                    {activeTurnIndex + 1 >= dialogue.length
+                      ? "훌륭해요! 🎉 마지막 문장까지 완료!"
+                      : "완벽해요! 🎉 다음 문장으로 이동합니다"}
+                  </span>
+                </div>
+              ) : (
+                <div className="step2-feedback-error">
+                  <div className="step2-feedback-transcript">
+                    인식 결과: &ldquo;
+                    {result.transcript || "(아무 소리도 인식 안 됨)"}&rdquo;
+                  </div>
+                  <div className="step2-feedback-sub">발음 매칭 분석:</div>
+                  {renderWordHighlights(
+                    activeSentence?.en.replace(/\*/g, ""),
+                    result.transcript,
+                  )}
+                  <button
+                    type="button"
+                    className="step2-feedback-ai-btn"
+                    onClick={() =>
+                      activeSentence &&
+                      handleRequestAiExplanation(
+                        activeSentence.en,
+                        activeSentence.ko,
+                      )
+                    }
+                  >
+                    💬 AI에게 이 문장 질문하기
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Bottom 3-Button Row */}
+            {!isTyping && (
+              <div className="step2-btn-row">
+                {/* Left: 48px Circular Eye Icon Button (Hint Toggle) */}
+                <button
+                  type="button"
+                  className={`step2-side-btn ${
+                    isActiveHintRevealed ? "hint-active" : ""
+                  }`}
+                  onClick={() => toggleHint(activeTurnIndex)}
+                  aria-label="영어 힌트 보기/숨기기"
+                  title="영어 힌트 보기/숨기기"
+                >
+                  {isActiveHintRevealed ? (
+                    <svg
+                      width="20"
+                      height="20"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                      />
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                      />
+                    </svg>
+                  ) : (
+                    <svg
+                      width="20"
+                      height="20"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"
+                      />
+                    </svg>
+                  )}
+                </button>
+
+                {/* Center: Pill (999px) Main CTA Button */}
+                <button
+                  type="button"
+                  className={`step2-cta-btn ${isRecording ? "recording" : ""}`}
+                  onClick={
+                    isRecording ? stopRecordingSession : startRecordingSession
+                  }
+                >
+                  {isRecording ? (
+                    <>
+                      <svg
+                        width="20"
+                        height="20"
+                        fill="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path d="M8 6a2 2 0 012 2v8a2 2 0 11-4 0V8a2 2 0 012-2zm8 0a2 2 0 012 2v8a2 2 0 11-4 0V8a2 2 0 012-2z" />
+                      </svg>
+                      <span>완료하기</span>
+                    </>
+                  ) : (
+                    <>
+                      <svg
+                        width="20"
+                        height="20"
+                        fill="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z" />
+                      </svg>
+                      <span>말하기</span>
+                    </>
+                  )}
+                </button>
+
+                {/* Right: 48px Circular Speaker Icon Button (TTS Audio) */}
+                <button
+                  type="button"
+                  className={`step2-side-btn tts-btn ${
+                    isTtsPlaying ? "tts-playing" : ""
+                  }`}
+                  onClick={handleStep2SpeakTTS}
+                  aria-label="원어민 발음 듣기"
+                  title="원어민 발음 듣기"
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    fill="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 001.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06zM18.584 5.106a.75.75 0 011.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 11-1.06-1.06 8.25 8.25 0 000-11.668.75.75 0 010-1.06z" />
+                    <path d="M15.932 7.757a.75.75 0 011.061 0 6 6 0 010 8.486.75.75 0 01-1.06-1.061 4.5 4.5 0 000-6.364.75.75 0 010-1.06z" />
+                  </svg>
+                </button>
+              </div>
+            )}
+          </footer>
+        )}
+      </div>
     );
   }
 

@@ -596,7 +596,8 @@ function App() {
 
   const isSlideTwoActive = Boolean(activeDay || showExpressionQuiz);
   const isWarmThemePage =
-    (!activeStep || activeStep === "preview") && !showExpressionQuiz;
+    (!activeStep || activeStep === "preview" || activeStep === "speak") &&
+    !showExpressionQuiz;
 
   return (
     <div className={`app-container ${isWarmThemePage ? "is-home" : ""}`}>
@@ -618,7 +619,11 @@ function App() {
       )}
       {/* Navigation Header */}
       <header className={`nav-header ${isWarmThemePage ? "nav-header--home" : ""}`}>
-        {activeDay && activeStep && activeStep !== "preview" && displayedDayData ? (
+        {activeDay &&
+        activeStep &&
+        activeStep !== "preview" &&
+        activeStep !== "speak" &&
+        displayedDayData ? (
           <>
             <button
               className="back-button"
@@ -786,6 +791,7 @@ function App() {
                     onBack={() => setActiveStep(null)}
                     mode={activeStep}
                     onSwitchToSpeak={() => setActiveStep("speak")}
+                    onSwitchToBlocks={() => setActiveStep("blocks")}
                     onSaveMedal={handleSaveMedal}
                     passingThreshold={sensitivity}
                     onDayCompleted={handleDayCompleted}
