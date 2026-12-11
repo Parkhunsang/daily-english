@@ -34,7 +34,7 @@ export default function SplashScreen({ isLoading, onFinish }) {
         position: "fixed",
         inset: 0,
         zIndex: 9999,
-        backgroundColor: "#090d16", // 원하는 배경색으로 변경 가능 (흰색은 '#ffffff')
+        backgroundColor: "linear-gradient(135deg, #F09B66 0%, #E58B55 100%)", // 원하는 배경색으로 변경 가능 (흰색은 '#ffffff')
         display: "flex",
         justifyContent: "center",
         alignItems: "center",
